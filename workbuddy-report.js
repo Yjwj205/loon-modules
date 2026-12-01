@@ -34,7 +34,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2026-11-24 公开版";
+  var VERSION = "2026-12-01 公开版";
   var TITLE = "WorkBuddy 面板日报";
   var T0 = Date.now();
 
@@ -701,18 +701,25 @@
 
   /* ---------- 入口 ---------- */
 
+  /* 参数在哪儿填：Loon 叫「插件」，Surge 叫「模块」 */
+  var cfgWhere = isSurge
+    ? "Surge → 模块 → WorkBuddy 面板日报 → 参数"
+    : "Loon → 插件 → WorkBuddy 面板日报 → 参数";
+
   if (!baseURL) {
     finish("未配置面板地址",
-      "请打开 Loon → 插件 → WorkBuddy 面板日报 → 参数，把「面板地址」填成 WorkBuddy Manager 的根地址。\n\n" +
+      "请打开 " + cfgWhere + "，把「面板地址」填成 WorkBuddy Manager 的根地址。\n\n" +
       "例如：https://wb.example.com\n\n" +
       "末尾不用带 /；如果面板挂在子路径下，填到子路径为止。");
     return;
   }
   if (!token) {
     finish("未配置 Token",
-      "请到面板 → 设置 → API Tokens → 新建，权限选「只读 / readonly」，复制 wbt_ 开头的令牌，填到插件参数「只读 Token」。\n\n" +
+      "请到面板 → 设置 → API Tokens → 新建，权限选「只读 / readonly」，复制 wbt_ 开头的令牌，填到 " + cfgWhere + " 的「Token」。\n\n" +
       "只读令牌就能读取日报需要的数据，不需要管理员权限；泄露时在面板里禁用即可。\n\n" +
-      "填完点插件里的「WorkBuddy 面板日报（手动）」测试一次。");
+      (isSurge
+        ? "填完打开 Surge → 策略组页面的「WorkBuddy 面板日报」卡片，点右上角刷新测试一次。"
+        : "填完点插件里的「WorkBuddy 面板日报（手动）」测试一次。"));
     return;
   }
 
