@@ -2,7 +2,7 @@
   "use strict";
 
   // 脚本版本标记：更新后首次运行发一次通知，方便确认 Loon 没有继续用旧缓存
-  var SCRIPT_VERSION = "2026-12-06.3";
+  var SCRIPT_VERSION = "2026-12-06.4";
   try {
     if (
       typeof $persistentStore === "object" &&
@@ -1418,7 +1418,8 @@
     }
     if (enabled("BottomProbe")) {
       var probeText = JSON.stringify(payload);
-      if (/navigationList|navigationTitle|爱购/.test(probeText) && probeText.length < 500000) {
+      var probeNavUrl = /\/DN\/(?:init\/getNavigation|bottomNavigationService\/getNavigationInfo|init\/startInit)(?:\?|$)/.test(url);
+      if ((probeNavUrl || /navigationList|navigationTitle|爱购/.test(probeText)) && probeText.length < 500000) {
         probeSend("payload", { url: url, payload: payload });
       }
     }
