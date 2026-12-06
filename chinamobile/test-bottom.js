@@ -79,10 +79,10 @@ function ok(name, cond, extra) {
   ok("对象数量仍是 7（没有删）", out.length === 7, String(out.length));
   const shop = out.find(t => t.iconType === "4");
   const fun = out.find(t => t.iconType === "7");
-  ok("标题用零宽字符", shop.navigationTitle === "\u200B" && shop.navigationName === "\u200B");
-  ok("爱购图标用透明图", /blank\.png$/.test(shop.imgSelected) && /blank\.png$/.test(shop.imgUnSelected));
-  ok("保留有效 URL/类型", shop.navigationUrl === "https://127.0.0.1/" && shop.navigationType === "1" && shop.nativeFunc === "");
-  ok("探索标题用零宽字符", fun.navigationTitle === "\u200B");
+  ok("标题清空", shop.navigationTitle === "" && shop.navigationName === "");
+  ok("图标留空", shop.imgSelected === "" && shop.imgUnSelected === "");
+  ok("套灵犀占位字段", shop.navigationUrl === "" && shop.navigationType === "3" && shop.nativeFunc === "3944" && shop.lingxiFlag === "1");
+  ok("探索标题清空", fun.navigationTitle === "");
   ok("首页/通信/我的标题保留", ["首页", "通信", "我的"].every(n => out.some(t => t.navigationTitle === n)));
 })();
 
@@ -125,7 +125,7 @@ function ok(name, cond, extra) {
   console.log("[6] bnavigationService 结构");
   const payload = { retCode: "000000", rspBody: { bnavigationService: { navigationList: tabs(false) } } };
   const out = run(payload, "HideBottomShop=1").rspBody.bnavigationService.navigationList;
-  ok("同样软隐藏", out.find(t => t.iconType === "4").navigationTitle === "\u200B" && out.length === 7);
+  ok("同样软隐藏", out.find(t => t.iconType === "4").navigationTitle === "" && out.length === 7);
 })();
 
 // 7) 通信软隐藏
