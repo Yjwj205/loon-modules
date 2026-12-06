@@ -1,0 +1,51 @@
+#!name = 中国移动 净化
+#!desc = 过滤中国移动 App 首页、搜索、消息、我的、通讯录等页面广告，27 个开关可自定义。原插件作者的仓库已删除，本版脚本改为本仓库自托管，不再依赖原地址。
+#!author = ccyykk666, sooyaaabo, MaYIHEI（原作） / Yjwj205（Loon 重建）
+#!homepage = https://github.com/Yjwj205/loon-modules
+#!icon = antenna.radiowaves.left.and.right
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-06
+#!tag = 去广告
+#!type = normal
+
+[Argument]
+HomeBasicClean = switch,true,tag=首页基础净化,desc=清理首页信息流、弹窗等基础广告
+BottomClean = switch,true,tag=底栏净化,desc=隐藏底栏 AI 灵犀入口
+SearchPageClean = switch,true,tag=搜索页净化,desc=清理搜索页广告与推荐词
+MessageAdClean = switch,true,tag=消息页净化,desc=清理消息页广告与推荐
+CommunicationAdClean = switch,true,tag=通讯录净化,desc=清理通讯录页广告
+MineClean = switch,true,tag=我的页净化,desc=清理「我的」页面基础广告
+ServicePageClean = switch,true,tag=我的服务净化,desc=清理「我的服务」子模块广告
+HideTopFamily = switch,false,tag=隐藏爱家,desc=隐藏首页顶部「爱家」Tab
+HideTopAge = switch,false,tag=隐藏网龄,desc=隐藏首页顶部「网龄」Tab
+HideTopPhone = switch,false,tag=隐藏手机,desc=隐藏首页顶部「手机」Tab
+HideTopNearby = switch,false,tag=隐藏附近厅,desc=隐藏首页顶部「附近厅」Tab
+HideTopAI = switch,false,tag=隐藏AI尝鲜,desc=隐藏首页顶部「AI 尝鲜」Tab
+HideTopEnterprise = switch,false,tag=隐藏政企,desc=隐藏首页顶部「政企」Tab
+HideMyCheckIn = switch,false,tag=隐藏签到浮窗,desc=隐藏「我的」页签到浮窗
+HideMyMarketing = switch,false,tag=隐藏营销区域,desc=隐藏「我的」页营销区域
+HideMyServices = switch,false,tag=隐藏我的服务,desc=隐藏「我的」页服务入口
+HideMyFamilyCube = switch,false,tag=隐藏我的家庭,desc=隐藏「我的」页家庭模块
+HideMyDevicesCube = switch,false,tag=隐藏我的设备,desc=隐藏「我的」页设备模块
+HideMyMiniProgram = switch,false,tag=隐藏我的账户,desc=隐藏「我的」页账户模块
+HideMyDigitalHuman = switch,false,tag=隐藏AI助理,desc=隐藏「我的」页 AI 智能助理
+HideMySelections = switch,false,tag=隐藏我的优选,desc=隐藏「我的」页优选入口
+HideMyGroup = switch,false,tag=隐藏我的集团,desc=隐藏「我的」页集团入口
+HideMyRingtone = switch,false,tag=隐藏我的彩铃,desc=隐藏「我的」页彩铃入口
+HideMyCloudDrive = switch,false,tag=隐藏我的云盘,desc=隐藏「我的」页云盘入口
+HideMyToolbox = switch,false,tag=隐藏百宝箱,desc=隐藏「我的」页百宝箱入口
+HideMyLifeServices = switch,false,tag=隐藏生活服务,desc=隐藏「我的」页生活服务入口
+CMCC_Cookie = switch,false,tag=抓取Cookie,desc=开启后抓取登录 Cookie（抓一次即可关闭）
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/(?:client\.app\.coc|app)\.10086\.cn\/biz-orange\/DN\/(?:explorePage\/getAdverList|init\/startInit|emotionMarket)(?:\?.*)?$/i then reject(200)
+request if ${url} ~= /^https?:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/(?:DN\/(?:dropsAdverService\/getDropsAdverNew|homepagePopup\/getSortInfo|toast\/getToastRule)|DH\/toast\/august\/getToast|DA\/liveSuspension\/getPageCode)(?:\?.*)?$/i then reject_dict(200)
+
+[Script]
+response if ${url} ~= /^(?:https:\/\/(?:client\.app\.coc\.10086\.cn|h\.app\.coc\.10086\.cn|app\.10086\.cn)\/biz-orange\/|https:\/\/h\.app\.coc\.10086\.cn\/ngpsie\/|https:\/\/touch\.10086\.cn\/i\/v1\/(?:cust|pay)\/|https:\/\/ad\.mcloud\.139\.com\/advertapi)/i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/ChinaMobile.ads.js", {${HomeBasicClean}, ${BottomClean}, ${SearchPageClean}, ${MessageAdClean}, ${CommunicationAdClean}, ${MineClean}, ${ServicePageClean}, ${HideTopFamily}, ${HideTopAge}, ${HideTopPhone}, ${HideTopNearby}, ${HideTopAI}, ${HideTopEnterprise}, ${HideMyCheckIn}, ${HideMyMarketing}, ${HideMyServices}, ${HideMyFamilyCube}, ${HideMyDevicesCube}, ${HideMyMiniProgram}, ${HideMyDigitalHuman}, ${HideMySelections}, ${HideMyGroup}, ${HideMyRingtone}, ${HideMyCloudDrive}, ${HideMyToolbox}, ${HideMyLifeServices}}) with tag="中国移动 去广告", timeout=20, requires_body=true
+request if ${url} ~= /^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/[LD]N\/uam(?:onekey|randcode)login\/autoLogin/i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/ChinaMobile.cookie.js") with enable=${CMCC_Cookie}, tag="中国移动 Cookie·登录", timeout=20, requires_body=true
+request if ${url} ~= /^https:\/\/clientaccess\.10086\.cn\/biz-orange\/BN\/scoreQueryService\/getScoreQuery/i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/ChinaMobile.cookie.js") with enable=${CMCC_Cookie}, tag="中国移动 Cookie·积分", timeout=20, requires_body=true
+request if ${url} ~= /^https:\/\/h5\.bj\.10086\.cn\/ActSignIn2023\/doPrize/i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/ChinaMobile.cookie.js") with enable=${CMCC_Cookie}, tag="中国移动 Cookie·签到", timeout=20
+
+[Mitm]
+hostname = client.app.coc.10086.cn, h.app.coc.10086.cn, app.10086.cn, touch.10086.cn, ad.mcloud.139.com

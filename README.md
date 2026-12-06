@@ -32,6 +32,7 @@
 | `workbuddy-report.sgmodule` | 2026-11-25 | — | Surge 模块 · 与 Loon 版共用脚本 |
 | `youtube-enhance/youtube-enhance.plugin` | 2026-11-12 | 3.5.1 (988) | 新版 Script（v2） |
 | `youtube-zh/YouTube-zh.lpx` | 2026-11-07（上游） | 3.5.1 (983) | 新版 Script（v2）· 汉化 + 自动跟随上游 |
+| `chinamobile/ChinaMobile.lpx` | 2026-12-06 | 3.5.1 (983) | 新版 Rewrite + Script（v2）· 中国移动去广告（自托管重建） |
 
 版本日期写在插件元数据 `#!date` 中，以后每次改动插件都同步更新这一行。
 
@@ -599,3 +600,29 @@ Surge：`RULE-SET, <URL>, <策略>`；Clash 系需要包成 `rule-providers`（`
   （2026-11-01 同步，原文未改写，含源站 `#` 头）
 - 刷新：`curl -sL https://raw.githubusercontent.com/IamNewHands/loon-rules/main/loon/WeChat.lsr`
   后重新跑一遍上面的规范化流程即可
+
+
+---
+
+# 中国移动 净化（Loon）
+
+文件：`chinamobile/ChinaMobile.lpx` + `ChinaMobile.ads.js` + `ChinaMobile.cookie.js`
+
+原插件 `https://loon.103516.xyz/Plugin/ChinaMobile.lpx` 的作者仓库已删除，旧插件里的脚本全部 404。
+本版按原逻辑重建，脚本放在本仓库自托管。
+
+## 安装
+
+```
+https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/ChinaMobile.lpx
+```
+
+要求 Loon 3.5.1 (983) 及以上；装好后在插件参数里按需开关（27 个开关，默认值见
+[`chinamobile/README.md`](chinamobile/README.md)）。
+
+## 说明
+
+- MITM 域名：`client.app.coc.10086.cn`、`h.app.coc.10086.cn`、`app.10086.cn`、`touch.10086.cn`、`ad.mcloud.139.com`。
+- 原版两条 `reject` 复写 → `reject(200)` / `reject_dict(200)`；6 条 response 脚本合并为 1 条，过滤逻辑未改。
+- `CMCC_Cookie` 默认关闭；打开后抓取登录 Cookie，抓一次即可关回。
+- 如果还装着旧插件，先删除或关闭，避免重复修改。
