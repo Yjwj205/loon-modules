@@ -80,8 +80,8 @@ function ok(name, cond, extra) {
   const shop = out.find(t => t.iconType === "4");
   const fun = out.find(t => t.iconType === "7");
   ok("爱购标题清空", shop.navigationTitle === "" && shop.navigationName === "");
-  ok("爱购图标置空", shop.imgSelected === "" && shop.imgUnSelected === "");
-  ok("按灵犀占位处理", shop.navigationUrl === "" && shop.navigationType === "3" && shop.nativeFunc === "3944" && shop.lingxiFlag === "1");
+  ok("爱购图标用透明图", /blank\.png$/.test(shop.imgSelected) && /blank\.png$/.test(shop.imgUnSelected));
+  ok("跳转与类型清空", shop.navigationUrl === "" && shop.navigationType === "0" && shop.nativeFunc === "" && shop.lingxiFlag === "0");
   ok("探索标题清空", fun.navigationTitle === "");
   ok("首页/通信/我的标题保留", ["首页", "通信", "我的"].every(n => out.some(t => t.navigationTitle === n)));
 })();

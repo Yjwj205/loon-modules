@@ -2,7 +2,7 @@
   "use strict";
 
   // 脚本版本标记：更新后首次运行发一次通知，方便确认 Loon 没有继续用旧缓存
-  var SCRIPT_VERSION = "2026-12-06.9";
+  var SCRIPT_VERSION = "2026-12-06.10";
   try {
     if (
       typeof $persistentStore === "object" &&
@@ -793,24 +793,28 @@
     return changed;
   }
 
+  var BLANK_TAB_ICON =
+    "https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/icons/blank.png";
+
   // ⚠️ 不能删除 tab：App 按 iconType 槽位取对象，删中间项会越界闪退（已在贵州 851 实测）
-  // 只做“软隐藏”：保留对象与 iconType，清空标题/图标/跳转目标。
+  // 也不能把图标字段留空：客户端会当成“缺失槽位”，自动补一个内置爱购页（实测出现双爱购）。
+  // 只做“软隐藏”：保留对象与 iconType，标题清空，图标用全透明 PNG。
   function softHideBottomTab(tab) {
     var changed = false;
     var values = {
       navigationTitle: "",
       navigationName: "",
       navigationUrl: "",
-      navigationType: "3",
-      nativeFunc: "3944",
+      navigationType: "0",
+      nativeFunc: "",
       nativeVersion: "",
       mobileFileUrl: "",
       filePath: "",
-      lingxiFlag: "1",
+      lingxiFlag: "0",
       lingxiPicture: "",
       lingxiPictureGlobal: "",
-      imgSelected: "",
-      imgUnSelected: ""
+      imgSelected: BLANK_TAB_ICON,
+      imgUnSelected: BLANK_TAB_ICON
     };
 
     Object.keys(values).forEach(function (key) {
