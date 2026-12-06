@@ -69,9 +69,7 @@ Loon → 插件 → 右上角 `+` → URL → 粘贴上面的地址 → 保存�
 - **爱购 / 娱乐** 一般是 H5 tab（`navigationType=1`），可整条删除；如果本省下发的是原生 tab，
   脚本会自动跳过，不会硬删。
 - 改完底栏后建议先从后台划掉中国移动 App 再重新打开，让客户端重新拉取导航配置。
-- 「通信」的「领话费」角标不是文字气泡，而是直接画在图标 GIF 里的（180×180，含图标和「通信」文字）。
-  清 `bubbleText` 字段没有用，所以 `BottomBadgeClean` 会把通信的 `imgSelected` / `imgUnSelected`
-  换成仓库 `icons/comm-selected.png`、`icons/comm-unselected.png`（从原图去掉红色角标后重新生成）。
+
 
 ## MITM
 
