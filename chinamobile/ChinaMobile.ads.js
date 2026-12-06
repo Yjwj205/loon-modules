@@ -2,7 +2,7 @@
   "use strict";
 
   // 脚本版本标记：更新后首次运行发一次通知，方便确认 Loon 没有继续用旧缓存
-  var SCRIPT_VERSION = "2026-12-06.7";
+  var SCRIPT_VERSION = "2026-12-06.8";
   try {
     if (
       typeof $persistentStore === "object" &&
@@ -813,7 +813,8 @@
       lingxiPicture: "",
       lingxiPictureGlobal: "",
       imgSelected: BLANK_TAB_ICON,
-      imgUnSelected: BLANK_TAB_ICON
+      imgUnSelected: BLANK_TAB_ICON,
+      weight: "0"
     };
 
     Object.keys(values).forEach(function (key) {
