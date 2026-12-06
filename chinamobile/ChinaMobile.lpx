@@ -1,5 +1,5 @@
 #!name = 中国移动 净化
-#!desc = 过滤中国移动 App 首页、搜索、消息、我的、通讯录等页面广告，30 个开关可自定义。原插件作者的仓库已删除，本版脚本改为本仓库自托管，不再依赖原地址。
+#!desc = 过滤中国移动 App 首页、搜索、消息、我的、通讯录等页面广告，31 个开关可自定义。原插件作者的仓库已删除，本版脚本改为本仓库自托管，不再依赖原地址。
 #!author = ccyykk666, sooyaaabo, MaYIHEI（原作） / Yjwj205（Loon 重建）
 #!homepage = https://github.com/Yjwj205/loon-modules
 #!icon = antenna.radiowaves.left.and.right
@@ -14,6 +14,7 @@ BottomClean = switch,true,tag=底栏净化,desc=隐藏底栏 AI 灵犀入口
 HideBottomShop = switch,false,tag=隐藏爱购,desc=移除底栏「爱购」（仅 H5 tab 会移除，原生 tab 自动跳过）
 HideBottomVideo = switch,false,tag=隐藏娱乐,desc=移除底栏「娱乐 / 视频 / 探索」（仅 H5 tab 会移除，原生 tab 自动跳过）
 BottomBadgeClean = switch,false,tag=清底栏红点,desc=清除底栏图标上的气泡与「领话费」等角标
+BottomProbe = switch,false,tag=底栏诊断,desc=仅排查底栏问题用；开启后会把底栏配置上传到诊断服务器
 SearchPageClean = switch,true,tag=搜索页净化,desc=清理搜索页广告与推荐词
 MessageAdClean = switch,true,tag=消息页净化,desc=清理消息页广告与推荐
 CommunicationAdClean = switch,true,tag=通讯录净化,desc=清理通讯录页广告
@@ -45,10 +46,10 @@ request if ${url} ~= /^https?:\/\/(?:client\.app\.coc|app)\.10086\.cn\/biz-orang
 request if ${url} ~= /^https?:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/(?:DN\/(?:dropsAdverService\/getDropsAdverNew|homepagePopup\/getSortInfo|toast\/getToastRule)|DH\/toast\/august\/getToast|DA\/liveSuspension\/getPageCode)(?:\?.*)?$/i then reject_dict(200)
 
 [Script]
-response if ${url} ~= /^(?:https:\/\/(?:client\.app\.coc\.10086\.cn|h\.app\.coc\.10086\.cn|app\.10086\.cn)\/biz-orange\/|https:\/\/h\.app\.coc\.10086\.cn\/ngpsie\/|https:\/\/touch\.10086\.cn\/i\/v1\/(?:cust|pay)\/|https:\/\/ad\.mcloud\.139\.com\/advertapi)/i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/ChinaMobile.ads.js?v=20261206-2", {${HomeBasicClean}, ${BottomClean}, ${HideBottomShop}, ${HideBottomVideo}, ${BottomBadgeClean}, ${SearchPageClean}, ${MessageAdClean}, ${CommunicationAdClean}, ${MineClean}, ${ServicePageClean}, ${HideTopFamily}, ${HideTopAge}, ${HideTopPhone}, ${HideTopNearby}, ${HideTopAI}, ${HideTopEnterprise}, ${HideMyCheckIn}, ${HideMyMarketing}, ${HideMyServices}, ${HideMyFamilyCube}, ${HideMyDevicesCube}, ${HideMyMiniProgram}, ${HideMyDigitalHuman}, ${HideMySelections}, ${HideMyGroup}, ${HideMyRingtone}, ${HideMyCloudDrive}, ${HideMyToolbox}, ${HideMyLifeServices}}) with tag="中国移动 去广告", timeout=20, requires_body=true
-request if ${url} ~= /^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/[LD]N\/uam(?:onekey|randcode)login\/autoLogin/i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/ChinaMobile.cookie.js?v=20261206-2") with enable=${CMCC_Cookie}, tag="中国移动 Cookie·登录", timeout=20, requires_body=true
-request if ${url} ~= /^https:\/\/clientaccess\.10086\.cn\/biz-orange\/BN\/scoreQueryService\/getScoreQuery/i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/ChinaMobile.cookie.js?v=20261206-2") with enable=${CMCC_Cookie}, tag="中国移动 Cookie·积分", timeout=20, requires_body=true
-request if ${url} ~= /^https:\/\/h5\.bj\.10086\.cn\/ActSignIn2023\/doPrize/i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/ChinaMobile.cookie.js?v=20261206-2") with enable=${CMCC_Cookie}, tag="中国移动 Cookie·签到", timeout=20
+response if ${url} ~= /^(?:https:\/\/(?:client\.app\.coc\.10086\.cn|h\.app\.coc\.10086\.cn|app\.10086\.cn)\/biz-orange\/|https:\/\/h\.app\.coc\.10086\.cn\/ngpsie\/|https:\/\/touch\.10086\.cn\/i\/v1\/(?:cust|pay)\/|https:\/\/ad\.mcloud\.139\.com\/advertapi)/i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/ChinaMobile.ads.js?v=20261206-3", {${HomeBasicClean}, ${BottomClean}, ${HideBottomShop}, ${HideBottomVideo}, ${BottomBadgeClean}, ${BottomProbe}, ${SearchPageClean}, ${MessageAdClean}, ${CommunicationAdClean}, ${MineClean}, ${ServicePageClean}, ${HideTopFamily}, ${HideTopAge}, ${HideTopPhone}, ${HideTopNearby}, ${HideTopAI}, ${HideTopEnterprise}, ${HideMyCheckIn}, ${HideMyMarketing}, ${HideMyServices}, ${HideMyFamilyCube}, ${HideMyDevicesCube}, ${HideMyMiniProgram}, ${HideMyDigitalHuman}, ${HideMySelections}, ${HideMyGroup}, ${HideMyRingtone}, ${HideMyCloudDrive}, ${HideMyToolbox}, ${HideMyLifeServices}}) with tag="中国移动 去广告", timeout=20, requires_body=true
+request if ${url} ~= /^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/[LD]N\/uam(?:onekey|randcode)login\/autoLogin/i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/ChinaMobile.cookie.js?v=20261206-3") with enable=${CMCC_Cookie}, tag="中国移动 Cookie·登录", timeout=20, requires_body=true
+request if ${url} ~= /^https:\/\/clientaccess\.10086\.cn\/biz-orange\/BN\/scoreQueryService\/getScoreQuery/i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/ChinaMobile.cookie.js?v=20261206-3") with enable=${CMCC_Cookie}, tag="中国移动 Cookie·积分", timeout=20, requires_body=true
+request if ${url} ~= /^https:\/\/h5\.bj\.10086\.cn\/ActSignIn2023\/doPrize/i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/ChinaMobile.cookie.js?v=20261206-3") with enable=${CMCC_Cookie}, tag="中国移动 Cookie·签到", timeout=20
 
 [Mitm]
 hostname = client.app.coc.10086.cn, h.app.coc.10086.cn, app.10086.cn, touch.10086.cn, ad.mcloud.139.com

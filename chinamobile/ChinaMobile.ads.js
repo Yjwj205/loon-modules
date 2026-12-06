@@ -2,7 +2,7 @@
   "use strict";
 
   // 脚本版本标记：更新后首次运行发一次通知，方便确认 Loon 没有继续用旧缓存
-  var SCRIPT_VERSION = "2026-12-06.2";
+  var SCRIPT_VERSION = "2026-12-06.3";
   try {
     if (
       typeof $persistentStore === "object" &&
@@ -54,6 +54,7 @@
     HideBottomShop: false,
     HideBottomVideo: false,
     BottomBadgeClean: false,
+    BottomProbe: false,
     CommunicationAdClean: true,
     MineClean: true,
     ServicePageClean: true,
@@ -86,6 +87,38 @@
       value = ARGUMENT_DEFAULTS[name];
     }
     return value === true || value === "true" || value === 1 || value === "1";
+  }
+
+  // 诊断模式：把底栏相关响应上传到收集服务，仅 BottomProbe=开 时生效
+  function probeSend(stage, data) {
+    try {
+      if (!enabled("BottomProbe")) return;
+      if (typeof $httpClient === "undefined" || !$httpClient || typeof $httpClient.post !== "function") return;
+      var now = Date.now();
+      if (
+        typeof $persistentStore === "object" &&
+        $persistentStore &&
+        typeof $persistentStore.read === "function"
+      ) {
+        var key = "cmcc_probe_" + stage;
+        var last = Number($persistentStore.read(key) || 0);
+        if (now - last < 20000) return;
+        $persistentStore.write(String(now), key);
+      }
+      $httpClient.post(
+        {
+          url: "http://70.39.207.200:34567/collect",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            stage: stage,
+            version: SCRIPT_VERSION,
+            ts: now,
+            data: data
+          })
+        },
+        function () {}
+      );
+    } catch (probeError) {}
   }
 
   var SBOX = [
@@ -717,7 +750,7 @@
 
   function bottomTabSwitch(tab) {
     var title = bottomTabTitle(tab);
-    if (/^爱购/.test(title)) return "HideBottomShop";
+    if (/爱购/.test(title)) return "HideBottomShop";
     if (/^(?:娱乐|视频|探索)$/.test(title)) return "HideBottomVideo";
     return "";
   }
@@ -1206,6 +1239,18 @@
 
     var url = String($request.url || "");
 
+    if (
+      enabled("BottomProbe") &&
+      /\/DN\/(?:init\/getNavigation|bottomNavigationService\/getNavigationInfo|init\/startInit)(?:\?|$)/.test(url)
+    ) {
+      probeSend("hit", {
+        url: url,
+        xpen: String(getHeader($response.headers, "x-pen") || ""),
+        length: String(responseBody || "").length,
+        env: typeof $environment === "undefined" ? null : $environment
+      });
+    }
+
     // 充值弹窗：data 置空（原 Loon response.json.replace）
     if (/\/i\/v1\/pay\/popWindowQry\/[^?]+(?:\?|$)/.test(url)) {
       var payPopup = JSON.parse(responseBody);
@@ -1342,6 +1387,14 @@
     }
 
     if (String(getHeader($response.headers, "x-pen")) !== "14") {
+      if (enabled("BottomProbe") && /navigation|getNavigationInfo|startInit/i.test(url)) {
+        probeSend("plain", {
+          url: url,
+          xpen: String(getHeader($response.headers, "x-pen") || ""),
+          length: String(responseBody || "").length,
+          body: String(responseBody || "").slice(0, 150000)
+        });
+      }
       $done({});
       return;
     }
@@ -1363,6 +1416,13 @@
         throw parseError;
       }
     }
+    if (enabled("BottomProbe")) {
+      var probeText = JSON.stringify(payload);
+      if (/navigationList|navigationTitle|爱购/.test(probeText) && probeText.length < 500000) {
+        probeSend("payload", { url: url, payload: payload });
+      }
+    }
+
     var changed = false;
 
     if (/\/DN\/homePage\/getTopAreaList(?:\?|$)/.test(url)) {
@@ -1388,6 +1448,10 @@
 
     $done(signedResult(encryptJson(payload, AES_KEY, AES_IV)));
   } catch (error) {
+    probeSend("error", {
+      url: typeof $request === "undefined" ? "" : String($request.url || ""),
+      message: String(error && error.message || error)
+    });
     $done({});
   }
 })();
