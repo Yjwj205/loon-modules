@@ -2,7 +2,7 @@
   "use strict";
 
   // 脚本版本标记：更新后首次运行发一次通知，方便确认 Loon 没有继续用旧缓存
-  var SCRIPT_VERSION = "2026-12-06.5";
+  var SCRIPT_VERSION = "2026-12-06.6";
   try {
     if (
       typeof $persistentStore === "object" &&
@@ -53,6 +53,7 @@
     BottomClean: true,
     HideBottomShop: false,
     HideBottomVideo: false,
+    HideBottomComm: false,
     BottomBadgeClean: false,
     BottomProbe: false,
     CommunicationAdClean: true,
@@ -752,6 +753,7 @@
     var title = bottomTabTitle(tab);
     if (/爱购/.test(title)) return "HideBottomShop";
     if (/^(?:娱乐|视频|探索)$/.test(title)) return "HideBottomVideo";
+    if (/^(?:通信|通话)$/.test(title)) return "HideBottomComm";
     return "";
   }
 

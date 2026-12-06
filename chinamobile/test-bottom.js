@@ -29,7 +29,7 @@ const IV = "VjFSQ1ZtVkQxRTlQ";
 function tabs(nativeShop = false) {
   return [
     { iconType: "1", navigationId: "CT00033", navigationTitle: "首页", navigationType: "1", nativeFunc: "" },
-    { iconType: "2", navigationId: "CT00113", navigationTitle: "通信", navigationType: "3", nativeFunc: "3944", bubbleShow: "1", bubbleText1: "领话费" },
+    { iconType: "2", navigationId: "CT00115", navigationTitle: "通信", navigationType: "1", nativeFunc: "", bubbleShow: "1", bubbleText1: "领话费" },
     { iconType: "4", navigationId: "CT00018", navigationTitle: "爱购", navigationType: nativeShop ? "3" : "1", nativeFunc: nativeShop ? "3944" : "" },
     { iconType: "7", navigationId: "CT00032", navigationTitle: "娱乐", navigationType: "1", nativeFunc: "" },
     { iconType: "5", navigationId: "ZF10001", navigationTitle: "我的", navigationType: "1", nativeFunc: "" },
@@ -58,7 +58,7 @@ function ok(name, cond, extra) {
   else { fail++; console.log("  FAIL " + name + (extra ? " :: " + extra : "")); }
 }
 
-// 1) 删除爱购 + 娱乐，通信（原生）保留
+// 1) 删除爱购 + 娱乐，通信（H5）保留
 (() => {
   console.log("[1] 删除 爱购 / 娱乐");
   const r = run(navPayload(tabs(false)), "HideBottomShop=1&HideBottomVideo=1");
@@ -88,8 +88,10 @@ function ok(name, cond, extra) {
   console.log("[4] 底栏角标");
   const r = run(navPayload(tabs(false)), "BottomBadgeClean=1");
   const comm = r.payload.rspBody.configProvinceList[0].navigationList.find(t => t.navigationTitle === "通信");
-  ok("bubbleShow -> 0", comm.bubbleShow === "0", JSON.stringify(comm));
-  ok("bubbleText1 清空", comm.bubbleText1 === "", JSON.stringify(comm));
+  ok("bubbleShow -> 0", comm.bubbleShow === "0", JSON.stringify(comm.bubbleShow));
+  ok("bubbleText1 清空", comm.bubbleText1 === "", JSON.stringify(comm.bubbleText1));
+  ok("图标换成干净版", /comm-selected\.png$/.test(comm.imgSelected) && /comm-unselected\.png$/.test(comm.imgUnSelected), comm.imgSelected + " | " + comm.imgUnSelected);
+  ok("探索图标不动", r.payload.rspBody.configProvinceList[0].navigationList.every(t => t.navigationTitle !== "探索" || !String(t.imgSelected).includes("comm-")));
 })();
 
 // 5) 删除会导致缺少「我的」时放弃删除
@@ -108,6 +110,16 @@ function ok(name, cond, extra) {
   const r = run(payload, "HideBottomShop=1&HideBottomVideo=1");
   const out = r.payload.rspBody.bnavigationService.navigationList;
   ok("同样生效", out.map(t => t.navigationTitle).join(",") === "首页,通信,我的", JSON.stringify(out.map(t => t.navigationTitle)));
+})();
+
+// 7) 通信（H5）可删，默认关
+(() => {
+  console.log("[7] 隐藏通信");
+  const off = run(navPayload(tabs(false)), "HideBottomShop=1&HideBottomVideo=1");
+  ok("默认保留通信", off.payload.rspBody.configProvinceList[0].navigationList.some(t => t.navigationTitle === "通信"));
+  const on = run(navPayload(tabs(false)), "HideBottomShop=1&HideBottomVideo=1&HideBottomComm=1");
+  const out = on.payload.rspBody.configProvinceList[0].navigationList;
+  ok("通信被移除", !out.some(t => t.navigationTitle === "通信") && out.length === 2, JSON.stringify(out.map(t => t.navigationTitle)));
 })();
 
 console.log(`\n${pass} passed, ${fail} failed`);
