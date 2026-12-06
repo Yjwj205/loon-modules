@@ -1,6 +1,21 @@
 (function () {
   "use strict";
 
+  // 脚本版本标记：更新后首次运行发一次通知，方便确认 Loon 没有继续用旧缓存
+  var SCRIPT_VERSION = "2026-12-06.2";
+  try {
+    if (
+      typeof $persistentStore === "object" &&
+      $persistentStore &&
+      $persistentStore.read("cmcc_ads_version") !== SCRIPT_VERSION
+    ) {
+      $persistentStore.write(SCRIPT_VERSION, "cmcc_ads_version");
+      if (typeof $notification === "object" && $notification && $notification.post) {
+        $notification.post("中国移动 净化", "脚本已更新", SCRIPT_VERSION);
+      }
+    }
+  } catch (versionError) {}
+
   var AES_KEY = "RYV0hCV1lV25KYVJ";
   var AES_IV = "VjFSQ1ZtVkQxRTlQ";
   var H5_AES_KEY = "UVic06tpXgMNiApm";
