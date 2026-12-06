@@ -23,6 +23,9 @@ Loon → 插件 → 右上角 `+` → URL → 粘贴上面的地址 → 保存�
 | --- | --- | --- | --- |
 | 首页 | `HomeBasicClean` | 开 | 首页信息流、弹窗等基础广告 |
 | 底栏 | `BottomClean` | 开 | 隐藏底栏 AI 灵犀入口 |
+| 底栏 | `HideBottomShop` | 关 | 移除底栏「爱购」（仅 H5 tab；原生 tab 自动跳过） |
+| 底栏 | `HideBottomVideo` | 关 | 移除底栏「娱乐 / 视频 / 探索」（仅 H5 tab） |
+| 底栏 | `BottomBadgeClean` | 关 | 清除底栏气泡与「领话费」等角标 |
 | 搜索 | `SearchPageClean` | 开 | 搜索页广告与推荐词 |
 | 消息 | `MessageAdClean` | 开 | 消息页广告与推荐 |
 | 通信 | `CommunicationAdClean` | 开 | 通讯录页广告 |
@@ -48,6 +51,19 @@ Loon → 插件 → 右上角 `+` → URL → 粘贴上面的地址 → 保存�
 | 我的模块 | `HideMyToolbox` | 关 | 隐藏「百宝箱」 |
 | 我的模块 | `HideMyLifeServices` | 关 | 隐藏「生活服务」 |
 | 小组件 | `CMCC_Cookie` | 关 | 抓取登录 Cookie（抓一次后改回关） |
+
+## 底栏说明
+
+底栏由 `bottomNavigationService/getNavigationInfo`（`configProvinceList[].navigationList`）
+和 `init/getNavigation`（`bnavigationService.navigationList`）下发，改动风险比其他页面高：
+
+- **首页 / 我的 恒定保留**，任何开关都不会删除；如果删除后会导致缺少这两个入口，本次改写直接放弃。
+- **通信 / 通话** 是原生页（`nativeFunc` / `navigationType=3`），社区实测删除原生 tab 会让 App
+  按槽位取到 null → 闪退，随后服务端风控强制登出、拦截短信验证码，所以本插件**不提供**
+  通信的删除开关，只提供 `BottomBadgeClean` 清掉「领话费」气泡。
+- **爱购 / 娱乐** 一般是 H5 tab（`navigationType=1`），可整条删除；如果本省下发的是原生 tab，
+  脚本会自动跳过，不会硬删。
+- 改完底栏后建议先从后台划掉中国移动 App 再重新打开，让客户端重新拉取导航配置。
 
 ## MITM
 

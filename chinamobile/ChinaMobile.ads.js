@@ -36,6 +36,9 @@
     HideTopAI: false,
     HideTopEnterprise: false,
     BottomClean: true,
+    HideBottomShop: false,
+    HideBottomVideo: false,
+    BottomBadgeClean: false,
     CommunicationAdClean: true,
     MineClean: true,
     ServicePageClean: true,
@@ -681,6 +684,112 @@
     return changed;
   }
 
+  // 底栏固定保留：首页 / 我的。删掉它们会让 App 无法正常回到主页或「我的」。
+  var BOTTOM_PROTECT_IDS = { "CT00033": true, "ZF10001": true };
+  var BOTTOM_PROTECT_TITLES = ["首页", "我的"];
+
+  function bottomTabTitle(tab) {
+    return String(tab && (tab.navigationTitle || tab.navigationName) || "").replace(/\s+/g, "");
+  }
+
+  // 原生 tab（nativeFunc 非空或 navigationType=3）绝不删除：
+  // 社区实测删除原生 tab 会导致按槽位取值拿到 null → 闪退 → 服务端风控强制登出、拦截短信。
+  function isNativeBottomTab(tab) {
+    var nativeFunc = String(tab && tab.nativeFunc || "");
+    if (nativeFunc !== "" && nativeFunc !== "0") return true;
+    return String(tab && tab.navigationType || "") === "3";
+  }
+
+  function bottomTabSwitch(tab) {
+    var title = bottomTabTitle(tab);
+    if (/^爱购/.test(title)) return "HideBottomShop";
+    if (/^(?:娱乐|视频|探索)$/.test(title)) return "HideBottomVideo";
+    return "";
+  }
+
+  function clearBottomBadge(tab) {
+    var changed = false;
+    ["bubble", "bubbleShow"].forEach(function (key) {
+      if (!Object.prototype.hasOwnProperty.call(tab, key)) return;
+      if (String(tab[key]) === "0") return;
+      tab[key] = "0";
+      changed = true;
+    });
+    for (var index = 1; index <= 5; index += 1) {
+      var key = "bubbleText" + index;
+      if (!Object.prototype.hasOwnProperty.call(tab, key)) continue;
+      if (String(tab[key]) === "") continue;
+      tab[key] = "";
+      changed = true;
+    }
+    return changed;
+  }
+
+  function filterBottomNavList(list) {
+    if (!Array.isArray(list) || list.length === 0) return false;
+
+    var removeFlags = [];
+    var removeCount = 0;
+    var remainingHome = false;
+    var remainingMine = false;
+    var index;
+
+    for (index = 0; index < list.length; index += 1) {
+      var tab = list[index];
+      var remove = false;
+
+      if (tab && typeof tab === "object") {
+        var id = String(tab.navigationId || "");
+        var title = bottomTabTitle(tab);
+        var protect = BOTTOM_PROTECT_IDS[id] || BOTTOM_PROTECT_TITLES.indexOf(title) >= 0;
+        var switchName = protect ? "" : bottomTabSwitch(tab);
+        if (switchName && enabled(switchName) && !isNativeBottomTab(tab)) remove = true;
+      }
+
+      removeFlags.push(remove);
+      if (remove) {
+        removeCount += 1;
+      } else if (tab && typeof tab === "object") {
+        var keptId = String(tab.navigationId || "");
+        var keptTitle = bottomTabTitle(tab);
+        if (keptId === "CT00033" || keptTitle === "首页") remainingHome = true;
+        if (keptId === "ZF10001" || keptTitle === "我的") remainingMine = true;
+      }
+    }
+
+    // 首页/我的一定要留下，否则放弃本次删除（宁可开关不生效，也不能让底栏少入口）
+    var canRemove = removeCount > 0 && remainingHome && remainingMine;
+    var changed = false;
+
+    if (canRemove) {
+      var kept = [];
+      for (index = 0; index < list.length; index += 1) {
+        if (!removeFlags[index]) kept.push(list[index]);
+      }
+      list.length = 0;
+      Array.prototype.push.apply(list, kept);
+      changed = true;
+    }
+
+    if (enabled("BottomBadgeClean")) {
+      for (index = 0; index < list.length; index += 1) {
+        if (list[index] && typeof list[index] === "object" && clearBottomBadge(list[index])) {
+          changed = true;
+        }
+      }
+    }
+
+    return changed;
+  }
+
+  function filterBottomConfig(config) {
+    if (!config) return false;
+    var changed = false;
+    if (filterBottomNavList(config.navigationList)) changed = true;
+    if (enabled("BottomClean") && disableBottomLingxi(config)) changed = true;
+    return changed;
+  }
+
   function filterNavigation(payload) {
     var body = payload && payload.rspBody;
     if (!body) return false;
@@ -695,13 +804,11 @@
       if (body.labelList.topTabList.length !== topCount) changed = true;
     }
 
-    if (enabled("BottomClean")) {
-      if (disableBottomLingxi(body.bnavigationService)) changed = true;
-      if (Array.isArray(body.configProvinceList)) {
-        body.configProvinceList.forEach(function (config) {
-          if (disableBottomLingxi(config)) changed = true;
-        });
-      }
+    if (filterBottomConfig(body.bnavigationService)) changed = true;
+    if (Array.isArray(body.configProvinceList)) {
+      body.configProvinceList.forEach(function (config) {
+        if (filterBottomConfig(config)) changed = true;
+      });
     }
 
     return changed;
