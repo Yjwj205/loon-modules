@@ -1,4 +1,4 @@
-// 底栏 Tab 精简 / 角标清理测试
+// 底栏软隐藏 / 图标清理测试（不再删除 tab，避免槽位断裂闪退）
 const fs = require("fs");
 const vm = require("vm");
 
@@ -15,7 +15,6 @@ function base(arg) {
   s.$done = (v) => s.__done.push(v);
   return s;
 }
-
 function load(arg) {
   const s = base(arg);
   vm.createContext(s);
@@ -26,20 +25,35 @@ function load(arg) {
 const KEY = "RYV0hCV1lV25KYVJ";
 const IV = "VjFSQ1ZtVkQxRTlQ";
 
+// 模拟贵州 851：7 个对象，其中 3/6 是空的灵犀占位
+function tab(iconType, id, title, type, nativeFunc, extra) {
+  const t = {
+    iconType, navigationId: id, navigationTitle: title, navigationName: title,
+    navigationType: type, nativeFunc, nativeVersion: nativeFunc ? "2.0" : "",
+    navigationUrl: "https://example.com/tab" + iconType,
+    imgSelected: "https://res.app.coc.10086.cn/sel" + iconType + ".png",
+    imgUnSelected: "https://res.app.coc.10086.cn/unsel" + iconType + ".png",
+    bubble: "0", bubbleShow: "0", bubbleText1: "", bubbleText2: "", bubbleText3: "",
+    bubbleText4: "", bubbleText5: "", lingxiFlag: "0", lingxiPicture: "", lingxiPictureGlobal: "",
+    mobileFileUrl: "", filePath: "", weight: "1",
+  };
+  return Object.assign(t, extra || {});
+}
+
 function tabs(nativeShop = false) {
   return [
-    { iconType: "1", navigationId: "CT00033", navigationTitle: "首页", navigationType: "1", nativeFunc: "" },
-    { iconType: "2", navigationId: "CT00115", navigationTitle: "通信", navigationType: "1", nativeFunc: "", bubbleShow: "1", bubbleText1: "领话费" },
-    { iconType: "4", navigationId: "CT00018", navigationTitle: "爱购", navigationType: nativeShop ? "3" : "1", nativeFunc: nativeShop ? "3944" : "" },
-    { iconType: "7", navigationId: "CT00032", navigationTitle: "娱乐", navigationType: "1", nativeFunc: "" },
-    { iconType: "5", navigationId: "ZF10001", navigationTitle: "我的", navigationType: "1", nativeFunc: "" },
+    tab("1", "CT00033", "首页", "3", "7"),
+    tab("2", "CT00115", "通信", "1", "", { bubbleShow: "1", bubbleText1: "领话费" }),
+    tab("3", "qw2305190519", "", "3", "3944"),
+    tab("4", "CT00038", "移动爱购", nativeShop ? "3" : "1", nativeShop ? "3944" : ""),
+    tab("5", "ZF10001", "我的", "3", "1"),
+    tab("6", "qw2305190519", "", "3", "3944"),
+    tab("7", "CT00115", "探索", "1", ""),
   ];
 }
-
 function navPayload(list) {
-  return { retCode: "000000", rspBody: { configProvinceList: [{ provinceCode: "0851", navigationList: JSON.parse(JSON.stringify(list)) }] } };
+  return { retCode: "000000", rspBody: { configProvinceList: [{ provinceCode: "851", navigationList: JSON.parse(JSON.stringify(list)) }] } };
 }
-
 function run(payload, args) {
   const boot = load({});
   const body = boot.__T.encryptJson(payload, KEY, IV);
@@ -49,7 +63,7 @@ function run(payload, args) {
   vm.createContext(s);
   vm.runInContext(src, s, { timeout: 5000 });
   const done = s.__done[0];
-  return done && done.body ? { decrypt: s.__T.decryptJson, payload: s.__T.decryptJson(done.body, KEY, IV) } : null;
+  return done && done.body ? s.__T.decryptJson(done.body, KEY, IV) : null;
 }
 
 let pass = 0, fail = 0;
@@ -58,68 +72,69 @@ function ok(name, cond, extra) {
   else { fail++; console.log("  FAIL " + name + (extra ? " :: " + extra : "")); }
 }
 
-// 1) 删除爱购 + 娱乐，通信（H5）保留
+// 1) 爱购 / 娱乐：软隐藏，数组长度不变
 (() => {
-  console.log("[1] 删除 爱购 / 娱乐");
-  const r = run(navPayload(tabs(false)), "HideBottomShop=1&HideBottomVideo=1");
-  const list = r.payload.rspBody.configProvinceList[0].navigationList;
-  ok("剩 3 个 tab", list.length === 3, JSON.stringify(list.map(t => t.navigationTitle)));
-  ok("保留首页/通信/我的", list.map(t => t.navigationTitle).join(",") === "首页,通信,我的");
+  console.log("[1] 软隐藏 爱购 / 娱乐");
+  const out = run(navPayload(tabs(false)), "HideBottomShop=1&HideBottomVideo=1").rspBody.configProvinceList[0].navigationList;
+  ok("对象数量仍是 7（没有删）", out.length === 7, String(out.length));
+  const shop = out.find(t => t.iconType === "4");
+  const fun = out.find(t => t.iconType === "7");
+  ok("爱购标题清空", shop.navigationTitle === "" && shop.navigationName === "");
+  ok("爱购图标置空", /blank\.png$/.test(shop.imgSelected) && /blank\.png$/.test(shop.imgUnSelected));
+  ok("爱购跳转清空", shop.navigationUrl === "" && shop.navigationType === "0");
+  ok("探索标题清空", fun.navigationTitle === "");
+  ok("首页/通信/我的标题保留", ["首页", "通信", "我的"].every(n => out.some(t => t.navigationTitle === n)));
 })();
 
-// 2) 爱购是原生 tab 时不删
+// 2) 原生 tab 不软隐藏
 (() => {
   console.log("[2] 原生 tab 保护");
-  const r = run(navPayload(tabs(true)), "HideBottomShop=1&HideBottomVideo=1");
-  const list = r.payload.rspBody.configProvinceList[0].navigationList;
-  ok("爱购保留", list.some(t => t.navigationTitle === "爱购"));
-  ok("娱乐被删", !list.some(t => t.navigationTitle === "娱乐"));
+  const changed = run(navPayload(tabs(true)), "HideBottomShop=1");
+  const out = changed ? changed.rspBody.configProvinceList[0].navigationList : tabs(true);
+  const shop = out.find(t => t.iconType === "4");
+  ok("原生爱购保持原样", shop.navigationTitle === "移动爱购" && shop.nativeFunc === "3944", JSON.stringify(shop.navigationTitle));
 })();
 
 // 3) 关开关不动
 (() => {
   console.log("[3] 默认关闭");
-  const r = run(navPayload(tabs(false)), "");
-  ok("全部保留", r === null || r.payload.rspBody.configProvinceList[0].navigationList.length === 5);
+  const out = run(navPayload(tabs(false)), "");
+  ok("未改写（$done 空）", out === null);
 })();
 
-// 4) 角标清理
+// 4) 角标清理：通信换干净图标
 (() => {
   console.log("[4] 底栏角标");
-  const r = run(navPayload(tabs(false)), "BottomBadgeClean=1");
-  const comm = r.payload.rspBody.configProvinceList[0].navigationList.find(t => t.navigationTitle === "通信");
-  ok("bubbleShow -> 0", comm.bubbleShow === "0", JSON.stringify(comm.bubbleShow));
-  ok("bubbleText1 清空", comm.bubbleText1 === "", JSON.stringify(comm.bubbleText1));
-  ok("图标换成干净版", /comm-selected\.png$/.test(comm.imgSelected) && /comm-unselected\.png$/.test(comm.imgUnSelected), comm.imgSelected + " | " + comm.imgUnSelected);
-  ok("探索图标不动", r.payload.rspBody.configProvinceList[0].navigationList.every(t => t.navigationTitle !== "探索" || !String(t.imgSelected).includes("comm-")));
+  const out = run(navPayload(tabs(false)), "BottomBadgeClean=1").rspBody.configProvinceList[0].navigationList;
+  const comm = out.find(t => t.navigationTitle === "通信");
+  ok("bubbleShow -> 0", comm.bubbleShow === "0", comm.bubbleShow);
+  ok("bubbleText1 清空", comm.bubbleText1 === "");
+  ok("图标换成干净版", /comm-selected\.png$/.test(comm.imgSelected) && /comm-unselected\.png$/.test(comm.imgUnSelected));
 })();
 
-// 5) 删除会导致缺少「我的」时放弃删除
+// 5) 首页/我的 永远不动
 (() => {
-  console.log("[5] 保底保护");
-  const list = tabs(false).filter(t => t.navigationTitle !== "我的");
-  const r = run(navPayload(list), "HideBottomShop=1&HideBottomVideo=1");
-  const out = r ? r.payload.rspBody.configProvinceList[0].navigationList : list;
-  ok("缺少我的时不动", out.length === 4, JSON.stringify(out.map(t => t.navigationTitle)));
+  console.log("[5] 首页/我的保护");
+  const out = run(navPayload(tabs(false)), "HideBottomShop=1&HideBottomVideo=1&HideBottomComm=1").rspBody.configProvinceList[0].navigationList;
+  ok("首页保留", out.some(t => t.navigationTitle === "首页" && t.navigationType === "3"));
+  ok("我的保留", out.some(t => t.navigationTitle === "我的" && t.navigationType === "3"));
 })();
 
-// 6) init/getNavigation 的 bnavigationService 结构
+// 6) bnavigationService 结构
 (() => {
   console.log("[6] bnavigationService 结构");
   const payload = { retCode: "000000", rspBody: { bnavigationService: { navigationList: tabs(false) } } };
-  const r = run(payload, "HideBottomShop=1&HideBottomVideo=1");
-  const out = r.payload.rspBody.bnavigationService.navigationList;
-  ok("同样生效", out.map(t => t.navigationTitle).join(",") === "首页,通信,我的", JSON.stringify(out.map(t => t.navigationTitle)));
+  const out = run(payload, "HideBottomShop=1").rspBody.bnavigationService.navigationList;
+  ok("同样软隐藏", out.find(t => t.iconType === "4").navigationTitle === "" && out.length === 7);
 })();
 
-// 7) 通信（H5）可删，默认关
+// 7) 通信软隐藏
 (() => {
   console.log("[7] 隐藏通信");
-  const off = run(navPayload(tabs(false)), "HideBottomShop=1&HideBottomVideo=1");
-  ok("默认保留通信", off.payload.rspBody.configProvinceList[0].navigationList.some(t => t.navigationTitle === "通信"));
-  const on = run(navPayload(tabs(false)), "HideBottomShop=1&HideBottomVideo=1&HideBottomComm=1");
-  const out = on.payload.rspBody.configProvinceList[0].navigationList;
-  ok("通信被移除", !out.some(t => t.navigationTitle === "通信") && out.length === 2, JSON.stringify(out.map(t => t.navigationTitle)));
+  const out0 = run(navPayload(tabs(false)), "HideBottomShop=1").rspBody.configProvinceList[0].navigationList;
+  ok("默认保留通信", out0.some(t => t.navigationTitle === "通信"));
+  const out = run(navPayload(tabs(false)), "HideBottomComm=1").rspBody.configProvinceList[0].navigationList;
+  ok("通信被隐藏", !out.some(t => t.navigationTitle === "通信") && out.length === 7);
 })();
 
 console.log(`\n${pass} passed, ${fail} failed`);

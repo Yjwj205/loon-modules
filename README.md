@@ -623,7 +623,7 @@ https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/ChinaMob
 ## 说明
 
 - MITM 域名：`client.app.coc.10086.cn`、`h.app.coc.10086.cn`、`app.10086.cn`、`touch.10086.cn`、`ad.mcloud.139.com`。
-- 底栏：首页/我的恒定保留；爱购/娱乐/通信（默认关）仅在 H5 tab 时删除，原生 tab 自动跳过；「领话费」是图标自带的，用干净图标替换。
+- 底栏：首页/我的恒定保留；爱购/娱乐/通信（默认关）做软隐藏（保留槽位防闪退），原生 tab 自动跳过；「领话费」是图标自带的，用干净图标替换。
 - 原版两条 `reject` 复写 → `reject(200)` / `reject_dict(200)`；6 条 response 脚本合并为 1 条，过滤逻辑未改。
 - `CMCC_Cookie` 默认关闭；打开后抓取登录 Cookie，抓一次即可关回。
 - 如果还装着旧插件，先删除或关闭，避免重复修改。

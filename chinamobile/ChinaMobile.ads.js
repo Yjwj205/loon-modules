@@ -2,7 +2,7 @@
   "use strict";
 
   // 脚本版本标记：更新后首次运行发一次通知，方便确认 Loon 没有继续用旧缓存
-  var SCRIPT_VERSION = "2026-12-06.6";
+  var SCRIPT_VERSION = "2026-12-06.7";
   try {
     if (
       typeof $persistentStore === "object" &&
@@ -793,58 +793,64 @@
     return changed;
   }
 
+  var BLANK_TAB_ICON =
+    "https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/icons/blank.png";
+
+  // ⚠️ 不能删除 tab：App 按 iconType 槽位取对象，删中间项会越界闪退（已在贵州 851 实测）
+  // 只做“软隐藏”：保留对象与 iconType，清空标题/图标/跳转目标。
+  function softHideBottomTab(tab) {
+    var changed = false;
+    var values = {
+      navigationTitle: "",
+      navigationName: "",
+      navigationUrl: "",
+      navigationType: "0",
+      nativeFunc: "",
+      nativeVersion: "",
+      mobileFileUrl: "",
+      filePath: "",
+      lingxiFlag: "0",
+      lingxiPicture: "",
+      lingxiPictureGlobal: "",
+      imgSelected: BLANK_TAB_ICON,
+      imgUnSelected: BLANK_TAB_ICON
+    };
+
+    Object.keys(values).forEach(function (key) {
+      if (!Object.prototype.hasOwnProperty.call(tab, key)) return;
+      if (String(tab[key]) === String(values[key])) return;
+      tab[key] = values[key];
+      changed = true;
+    });
+
+    if (clearBottomBadge(tab)) changed = true;
+    return changed;
+  }
+
   function filterBottomNavList(list) {
     if (!Array.isArray(list) || list.length === 0) return false;
-
-    var removeFlags = [];
-    var removeCount = 0;
-    var remainingHome = false;
-    var remainingMine = false;
-    var index;
-
-    for (index = 0; index < list.length; index += 1) {
-      var tab = list[index];
-      var remove = false;
-
-      if (tab && typeof tab === "object") {
-        var id = String(tab.navigationId || "");
-        var title = bottomTabTitle(tab);
-        var protect = BOTTOM_PROTECT_IDS[id] || BOTTOM_PROTECT_TITLES.indexOf(title) >= 0;
-        var switchName = protect ? "" : bottomTabSwitch(tab);
-        if (switchName && enabled(switchName) && !isNativeBottomTab(tab)) remove = true;
-      }
-
-      removeFlags.push(remove);
-      if (remove) {
-        removeCount += 1;
-      } else if (tab && typeof tab === "object") {
-        var keptId = String(tab.navigationId || "");
-        var keptTitle = bottomTabTitle(tab);
-        if (keptId === "CT00033" || keptTitle === "首页") remainingHome = true;
-        if (keptId === "ZF10001" || keptTitle === "我的") remainingMine = true;
-      }
-    }
-
-    // 首页/我的一定要留下，否则放弃本次删除（宁可开关不生效，也不能让底栏少入口）
-    var canRemove = removeCount > 0 && remainingHome && remainingMine;
     var changed = false;
 
-    if (canRemove) {
-      var kept = [];
-      for (index = 0; index < list.length; index += 1) {
-        if (!removeFlags[index]) kept.push(list[index]);
-      }
-      list.length = 0;
-      Array.prototype.push.apply(list, kept);
-      changed = true;
-    }
+    for (var index = 0; index < list.length; index += 1) {
+      var tab = list[index];
+      if (!tab || typeof tab !== "object") continue;
 
-    if (enabled("BottomBadgeClean")) {
-      for (index = 0; index < list.length; index += 1) {
-        if (list[index] && typeof list[index] === "object" && clearBottomBadge(list[index])) {
-          changed = true;
-        }
+      var id = String(tab.navigationId || "");
+      var title = bottomTabTitle(tab);
+      var protect = BOTTOM_PROTECT_IDS[id] || BOTTOM_PROTECT_TITLES.indexOf(title) >= 0;
+
+      if (protect) {
+        if (enabled("BottomBadgeClean") && clearBottomBadge(tab)) changed = true;
+        continue;
       }
+
+      var switchName = bottomTabSwitch(tab);
+      if (switchName && enabled(switchName) && !isNativeBottomTab(tab)) {
+        if (softHideBottomTab(tab)) changed = true;
+        continue;
+      }
+
+      if (enabled("BottomBadgeClean") && clearBottomBadge(tab)) changed = true;
     }
 
     return changed;

@@ -23,9 +23,9 @@ Loon → 插件 → 右上角 `+` → URL → 粘贴上面的地址 → 保存�
 | --- | --- | --- | --- |
 | 首页 | `HomeBasicClean` | 开 | 首页信息流、弹窗等基础广告 |
 | 底栏 | `BottomClean` | 开 | 隐藏底栏 AI 灵犀入口 |
-| 底栏 | `HideBottomShop` | 关 | 移除底栏「爱购」（仅 H5 tab；原生 tab 自动跳过） |
-| 底栏 | `HideBottomVideo` | 关 | 移除底栏「娱乐 / 视频 / 探索」（仅 H5 tab） |
-| 底栏 | `HideBottomComm` | 关 | 移除底栏「通信」（通话/短信入口，默认关） |
+| 底栏 | `HideBottomShop` | 关 | 隐藏底栏「爱购」（软隐藏，不删对象） |
+| 底栏 | `HideBottomVideo` | 关 | 隐藏底栏「娱乐 / 视频 / 探索」（软隐藏） |
+| 底栏 | `HideBottomComm` | 关 | 隐藏底栏「通信」（通话/短信入口，默认关） |
 | 底栏 | `BottomBadgeClean` | 关 | 清除底栏气泡与「领话费」等角标 |
 | 底栏 | `BottomProbe` | 关 | 底栏诊断：把导航配置上传到收集服务，仅排查用 |
 | 搜索 | `SearchPageClean` | 开 | 搜索页广告与推荐词 |
@@ -59,15 +59,19 @@ Loon → 插件 → 右上角 `+` → URL → 粘贴上面的地址 → 保存�
 底栏由 `bottomNavigationService/getNavigationInfo`（`configProvinceList[].navigationList`）
 和 `init/getNavigation`（`bnavigationService.navigationList`）下发，改动风险比其他页面高：
 
-- **首页 / 我的 恒定保留**，任何开关都不会删除；如果删除后会导致缺少这两个入口，本次改写直接放弃。
-- 各地下发的「通信」类型不一样：贵州 851 的下发是 H5（`navigationType=1`、`nativeFunc` 为空），
-  可以删；部分省份下发的原生页（`nativeFunc` 非空 / `navigationType=3`）会被 `HideBottomComm`
-  自动跳过，避免闪退和风控。
+- **首页 / 我的 恒定保留**，任何开关都不会动（不删除也不软隐藏）。
+- 各地下发的「通信」类型不一样：贵州 851 是 H5（`navigationType=1`、`nativeFunc` 为空），
+  可以被 `HideBottomComm` 软隐藏；部分省份是原生页（`nativeFunc` 非空 / `navigationType=3`），
+  脚本会自动跳过，避免闪退和风控。
 - 「通信」的「领话费」角标不是文字气泡，而是直接画在图标 GIF 里（180×180，含图标和「通信」文字）。
   清 `bubbleText` 字段没有用，所以 `BottomBadgeClean` 会把通信的 `imgSelected` / `imgUnSelected`
   换成仓库 `icons/comm-selected.png`、`icons/comm-unselected.png`（从原图去掉红色角标后重新生成）。
-- **爱购 / 娱乐** 一般是 H5 tab（`navigationType=1`），可整条删除；如果本省下发的是原生 tab，
-  脚本会自动跳过，不会硬删。
+- **不能删除 tab 对象**。2026-12-06 在贵州 851 实测：把「通信 / 爱购 / 探索」从
+  `navigationList` 里整条删掉后，App 启动直接闪退。原因是客户端按 `iconType` 槽位取对象，
+  中间槽位缺失就会越界。现在的做法是**软隐藏**：保留对象和 `iconType`，只把标题、图标
+  （换成 180×180 全透明图）、跳转目标清空，槽位不断，不会再闪退。
+- 软隐藏后底栏会留一个空白位置（图标和文字都没了）；这是目前不闪退的前提下能做到的最大程度。
+- 原生 tab（`nativeFunc` 非空 / `navigationType=3`）即使命中开关也不会软隐藏。
 - 改完底栏后建议先从后台划掉中国移动 App 再重新打开，让客户端重新拉取导航配置。
 
 
