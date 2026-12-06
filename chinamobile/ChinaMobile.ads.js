@@ -2,7 +2,7 @@
   "use strict";
 
   // 脚本版本标记：更新后首次运行发一次通知，方便确认 Loon 没有继续用旧缓存
-  var SCRIPT_VERSION = "2026-12-06.4";
+  var SCRIPT_VERSION = "2026-12-06.5";
   try {
     if (
       typeof $persistentStore === "object" &&
@@ -569,9 +569,7 @@
 
   function signedResult(body) {
     var nonce = getHeader($request.headers, "x-nonce");
-    if (nonce === undefined || nonce === null || nonce === "") {
-      throw new Error("nonce");
-    }
+    if (nonce === undefined || nonce === null) nonce = "";
 
     var headers = {};
     var originalHeaders = $response.headers || {};
@@ -580,7 +578,9 @@
         headers[name] = originalHeaders[name];
       }
     }
-    setHeader(headers, "r-token", md5(String(nonce) + "+" + body));
+    if (nonce !== "") {
+      setHeader(headers, "r-token", md5(String(nonce) + "+" + body));
+    }
     deleteHeader(headers, "content-length");
     return { body: body, headers: headers };
   }
@@ -755,8 +755,26 @@
     return "";
   }
 
+  var CLEAN_COMM_SELECTED =
+    "https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/icons/comm-selected.png";
+  var CLEAN_COMM_UNSELECTED =
+    "https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/icons/comm-unselected.png";
+
   function clearBottomBadge(tab) {
     var changed = false;
+
+    // 「通信」的领话费角标是直接画在图标 GIF 里的，清字段没用，只能换图
+    var title = bottomTabTitle(tab);
+    if (/^(?:通信|通话)$/.test(title)) {
+      if (String(tab.imgSelected || "") !== CLEAN_COMM_SELECTED) {
+        tab.imgSelected = CLEAN_COMM_SELECTED;
+        changed = true;
+      }
+      if (String(tab.imgUnSelected || "") !== CLEAN_COMM_UNSELECTED) {
+        tab.imgUnSelected = CLEAN_COMM_UNSELECTED;
+        changed = true;
+      }
+    }
     ["bubble", "bubbleShow"].forEach(function (key) {
       if (!Object.prototype.hasOwnProperty.call(tab, key)) return;
       if (String(tab[key]) === "0") return;
@@ -1247,6 +1265,7 @@
         url: url,
         xpen: String(getHeader($response.headers, "x-pen") || ""),
         length: String(responseBody || "").length,
+        nonce: String(getHeader($request.headers, "x-nonce") || ""),
         env: typeof $environment === "undefined" ? null : $environment
       });
     }
@@ -1440,6 +1459,34 @@
       changed = filterSearchWords(payload);
     } else if (/\/DA\/baseServiceFunction\/getAdverList(?:\?|$)/.test(url)) {
       changed = filterServicePages(payload);
+    }
+
+    if (
+      enabled("BottomProbe") &&
+      /\/DN\/(?:init\/getNavigation|bottomNavigationService\/getNavigationInfo)(?:\?|$)/.test(url)
+    ) {
+      var probeTitles = [];
+      try {
+        var probeBody = payload.rspBody || {};
+        var probeConfigs = [probeBody.bnavigationService].concat(probeBody.configProvinceList || []);
+        probeConfigs.forEach(function (config) {
+          if (!config || !Array.isArray(config.navigationList)) return;
+          probeTitles.push(
+            config.navigationList
+              .map(function (item) {
+                return String(item && (item.navigationTitle || item.navigationName) || "");
+              })
+              .filter(Boolean)
+          );
+        });
+      } catch (probeShapeError) {}
+      probeSend("result", {
+        url: url,
+        changed: changed,
+        titles: probeTitles,
+        nonce: String(getHeader($request.headers, "x-nonce") || ""),
+        args: ARGUMENTS
+      });
     }
 
     if (!changed) {

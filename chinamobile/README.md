@@ -26,6 +26,7 @@ Loon → 插件 → 右上角 `+` → URL → 粘贴上面的地址 → 保存�
 | 底栏 | `HideBottomShop` | 关 | 移除底栏「爱购」（仅 H5 tab；原生 tab 自动跳过） |
 | 底栏 | `HideBottomVideo` | 关 | 移除底栏「娱乐 / 视频 / 探索」（仅 H5 tab） |
 | 底栏 | `BottomBadgeClean` | 关 | 清除底栏气泡与「领话费」等角标 |
+| 底栏 | `BottomProbe` | 关 | 底栏诊断：把导航配置上传到收集服务，仅排查用 |
 | 搜索 | `SearchPageClean` | 开 | 搜索页广告与推荐词 |
 | 消息 | `MessageAdClean` | 开 | 消息页广告与推荐 |
 | 通信 | `CommunicationAdClean` | 开 | 通讯录页广告 |
@@ -64,6 +65,9 @@ Loon → 插件 → 右上角 `+` → URL → 粘贴上面的地址 → 保存�
 - **爱购 / 娱乐** 一般是 H5 tab（`navigationType=1`），可整条删除；如果本省下发的是原生 tab，
   脚本会自动跳过，不会硬删。
 - 改完底栏后建议先从后台划掉中国移动 App 再重新打开，让客户端重新拉取导航配置。
+- 「通信」的「领话费」角标不是文字气泡，而是直接画在图标 GIF 里的（180×180，含图标和「通信」文字）。
+  清 `bubbleText` 字段没有用，所以 `BottomBadgeClean` 会把通信的 `imgSelected` / `imgUnSelected`
+  换成仓库 `icons/comm-selected.png`、`icons/comm-unselected.png`（从原图去掉红色角标后重新生成）。
 
 ## MITM
 
