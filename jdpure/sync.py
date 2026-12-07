@@ -175,6 +175,74 @@ def mirror_scripts(urls, up, tmp, patch):
     return got
 
 
+def split_opts(s):
+    """按逗号切分，忽略 {} "" 里的逗号（argument={a,b,c} 不能被切开）。"""
+    out, buf, depth, q = [], [], 0, None
+    for ch in s:
+        if q:
+            buf.append(ch)
+            if ch == q:
+                q = None
+            continue
+        if ch in "\"'":
+            q = ch
+            buf.append(ch)
+        elif ch == "{":
+            depth += 1
+            buf.append(ch)
+        elif ch == "}":
+            depth -= 1
+            buf.append(ch)
+        elif ch == "," and depth == 0:
+            out.append("".join(buf).strip())
+            buf = []
+        else:
+            buf.append(ch)
+    if buf:
+        out.append("".join(buf).strip())
+    return [x for x in out if x]
+
+
+def upgrade_script_args(text):
+    """Loon 的对象型插件参数只在「新版 Script」里生效；上游插件用的是旧版
+    `script-path=..., argument={a,b,c}`（旧版只传字符串，开关会失效）。
+    这里只把带 argument={...} 的行改成新版写法，其他行原样保留。
+    """
+    out, changed = [], 0
+    for line in text.splitlines():
+        s = line.strip()
+        m = re.match(r"^(http-request|http-response)\s+(\S+)\s+script-path=([^,\s]+)(.*)$", s)
+        if not m or "argument={" not in m.group(4):
+            out.append(line)
+            continue
+        phase = "request" if m.group(1) == "http-request" else "response"
+        pattern, url, rest = m.group(2), m.group(3), m.group(4).lstrip(", ")
+        names, opts = [], []
+        for part in split_opts(rest):
+            k, _, v = part.partition("=")
+            k, v = k.strip(), v.strip()
+            if k == "argument":
+                names = [x.strip() for x in v.strip("{}").split(",") if x.strip()]
+            elif k == "requires-body":
+                opts.append("requires_body=%s" % ("true" if v in ("true", "1") else "false"))
+            elif k == "timeout":
+                opts.append("timeout=%s" % v)
+            elif k == "tag":
+                opts.append('tag="%s"' % v.strip('"'))
+            elif k in ("enable", "debug", "binary-body-mode", "img-url"):
+                key = {"binary-body-mode": "binary_body_mode", "img-url": "img_url"}.get(k, k)
+                opts.append("%s=%s" % (key, v))
+            elif k:
+                opts.append(part)
+        if not names:
+            out.append(line)
+            continue
+        out.append('%s if ${url} ~= /%s/ then script("%s", {%s}) with %s'
+                   % (phase, pattern, url, ", ".join("${%s}" % n for n in names), ", ".join(opts)))
+        changed += 1
+    return "\n".join(out) + ("\n" if text.endswith("\n") else ""), changed
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="jdpure-")
     try:
@@ -195,6 +263,7 @@ def main():
         log("上游来源：%s，类型 %s，版本 %s" % (up["sha"] or "-", "plugin" if up["plugin"] else "sgmodule", up["version"]))
 
         mode = "mirror" if up["plugin"] else "convert"
+        upgraded = 0
         urls = script_urls(text)
         if not urls:
             raise SystemExit("没找到 script-path，上游结构可能变了")
@@ -209,6 +278,9 @@ def main():
                 name = u.split("?")[0].rstrip("/").split("/")[-1]
                 out = re.sub(r"script-path\s*=\s*" + re.escape(u) + r"(?=[,\s]|$)",
                              "script-path=" + repo_url(name), out)
+            out, upgraded = upgrade_script_args(out)
+            if upgraded:
+                log("Loon 语法适配：%d 条旧版 argument={} 升级为新版对象参数" % upgraded)
             write(os.path.join(ROOT, UPSTREAM_PLUGIN + ".upstream"), text)
         else:
             args_decl = re.findall(r"^#!\s*arguments\s*=\s*(.+)$", text, re.M)
@@ -251,11 +323,15 @@ def main():
         write_json(os.path.join(ROOT, "upstream.json"), info)
 
         ok, problems = check(out, text, kind=mode)
+        if mode == "mirror":
+            how = ("**镜像**上游自带的 `JDPure.plugin`（只改两处：script-path 指向本仓库；"
+                   "%d 条带 `argument={...}` 的旧版 Script 升级为新版对象参数，否则 Loon 开关不生效）" % upgraded)
+        else:
+            how = "上游没有 Loon 插件，`convert.py` 自动转换 `JDPure.sgmodule`"
         report = ["# JDPure · Loon 版体检", "",
                   "- 上游版本：`%s`（%s）" % (up["version"], up["date"]),
                   "- 上游提交：`%s` %s" % ((up["sha"] or "-")[:12], up["when"]),
-                  "- 生成方式：%s" % ("**镜像**上游自带的 `JDPure.plugin`（正文逐字节保留，只改 script-path）"
-                                   if mode == "mirror" else "上游没有 Loon 插件，`convert.py` 自动转换 `JDPure.sgmodule`"),
+                  "- 生成方式：" + how,
                   "- 镜像脚本：%s" % "、".join("`%s`" % n for n in scripts), ""]
         if mode == "convert" and warnings:
             report.append("## 降级 / 提示")

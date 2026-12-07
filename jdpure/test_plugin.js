@@ -85,7 +85,7 @@ t("Script：地址指向本仓库、带 ?v=、参数已声明", () => {
       const a = /argument=\{([^}]*)\}/.exec(l);
       if (a) argStr = a[1];
     } else {
-      m = /^(request|response) if \$\{url\} ~= \/(.+)\/ then script\("([^"]+)"(?:, \{([^}]*)\})?\)/.exec(l);
+      m = /^(request|response) if \$\{url\} ~= \/(.+)\/ then script\("([^"]+)"(?:, \{(\$\{[^}]+\}(?:, \$\{[^}]+\})*)\})?\)/.exec(l);
       assert.ok(m, "Script 行无法解析: " + l.slice(0, 100));
       pattern = m[2]; url = m[3]; argStr = m[4] || "";
       const wm = /\bwith (.+)$/.exec(l);

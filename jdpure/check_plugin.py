@@ -171,10 +171,14 @@ def check(plugin, source_text=None, kind="mirror"):
                 for n in re.findall(r"\$\{([^}]+)\}", argm.group(1)):
                     if n not in args:
                         problems.append("Script 引用了未声明参数 %s" % n)
+            if l.count("{") != l.count("}"):
+                problems.append("Script 行花括号不平衡：%s" % l[:100])
             wm = re.search(r"\bwith (.+)$", l)
             if wm:
                 for kv in split_commas(wm.group(1)):
-                    if "=" in kv and kv.split("=", 1)[0].strip() not in WITH_KEYS_OK:
+                    if "=" not in kv:
+                        problems.append("Script with 里有不认识的片段 %r" % kv)
+                    elif kv.split("=", 1)[0].strip() not in WITH_KEYS_OK:
                         problems.append("Script with 未知字段 %s" % kv.split("=", 1)[0].strip())
         if REPO_RAW not in url:
             problems.append("Script 地址没有指向本仓库：%s" % url[:90])
