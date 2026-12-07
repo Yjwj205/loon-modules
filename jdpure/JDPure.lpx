@@ -1,0 +1,88 @@
+#!name = 京东去广告与界面极致精简
+#!desc = v18：三个开关——首页顶栏保留「特价」（默认开）、保留「新品」（默认关）、「我的」页保留钱包（默认关），也可以在京东「我的 → 设置 → 去广告设置」里点；其余功能一直开着。商品页去「红包即将过期」黄条和分享键上的「领福利」；特价、新品点开直接是商品，新品页只留商品流；首页图标、搜索页热榜去掉；秒送页去「常点」、购物页去顶部图标和「下单返现」悬浮窗、外卖页去插播横幅（京东 App 秒送页另去横条 / 超级补贴，京东外卖 App 首页顶部保持原样），外卖「我的」去「每日赚钱」那排；我的页去「工具」气泡和秒送券；消息页「优惠」「互动」点进去是空的。京东和京东外卖 App 都生效。底栏「逛」是主程序写死的，去不掉。 源码级转换自 Hey-sayiwanna/Surge-Modules/JDPure.sgmodule，仓库自带同步脚本，自动跟随上游更新（上游删库也会保留最后版本）。 转换说明：Surge 的 pre-matching / extended-matching 在 Loon 没有对应阶段，已降级为普通规则（功能一致，匹配时机略晚）；REJECT-NO-DROP 映射为 REJECT；Surge engine=webview 的本地设置页改由 request 脚本直接返回响应。
+#!author = Hey-sayiwanna（原作） / Yjwj205（Loon 转换）
+#!homepage = https://github.com/Yjwj205/loon-modules
+#!date = 2026-12-06
+#!loon_version = 3.5.1(983)
+#!tag = 去广告
+#!type = normal
+
+[Argument]
+# 三个开关：与 Surge 模块的 #!arguments 一一对应（1 → true / 0 → false）
+KeepTejia = switch,true,tag=顶栏保留特价
+KeepNew = switch,false,tag=顶栏保留新品
+KeepWallet = switch,false,tag=我的保留钱包
+
+[Rule]
+# v9：api-ai.jd.com 不再拦（搜索要用，且它从不退回普通 HTTPS）。仅在已纳入 MITM 的核心 API 网关上阻断 443 私有非 TLS 长连接（Surge 未解密的普通子域在日常关抓包时协议均为 TCP，严禁扩大到整个 jd.com，否则会误杀 h5.m / item.m / u.jd / waapdg 等 155+ 正常网页与加购风控子域）
+AND,((DOMAIN,api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
+AND,((DOMAIN,beta-api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
+
+# 阻断 QUIC 与京东全系双栈/京东云 HTTPDNS（101.124.19.122 / 103.224.222.208 / 106.39.206.x / 2402:db40:5100:1011::5），防止核心网关绕过 MITM
+AND,((DOMAIN-SUFFIX,jd.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN-SUFFIX,jddj.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN-SUFFIX,360buyimg.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN-SUFFIX,360buy.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN-SUFFIX,3.cn),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN-SUFFIX,jdcloud.com),(PROTOCOL,QUIC)),REJECT
+DOMAIN,dns.jd.com,REJECT
+DOMAIN,httpdns.jdcloud.com,REJECT
+IP-CIDR,101.124.19.122/32,REJECT,no-resolve
+IP-CIDR,103.224.222.208/32,REJECT,no-resolve
+IP-CIDR,106.39.206.21/32,REJECT,no-resolve
+IP-CIDR,106.39.206.25/32,REJECT,no-resolve
+IP-CIDR,106.39.206.70/32,REJECT,no-resolve
+IP-CIDR6,2402:db40:5100:1011::5/128,REJECT,no-resolve
+URL-REGEX,^https?:\/\/dns\.jd\.com\/,REJECT
+
+# 纯广告 DSP 投放、商业曝光追踪与诊断域名秒断（保留 kepler / du.jd.com / mapi.m.jd.com 确保微信与外部优惠口令正常唤起落地页）
+DOMAIN-SUFFIX,jddebug.com,REJECT
+DOMAIN-SUFFIX,jzt.jd.com,REJECT
+DOMAIN-SUFFIX,img-x.jd.com,REJECT
+DOMAIN-SUFFIX,c-nfa.jd.com,REJECT
+DOMAIN-SUFFIX,cm.jd.com,REJECT
+DOMAIN-SUFFIX,ad.3.cn,REJECT
+DOMAIN-SUFFIX,bdsp.x.jd.com,REJECT
+DOMAIN-SUFFIX,bdsp-x.jd.com,REJECT
+DOMAIN-SUFFIX,dsp-x.jd.com,REJECT
+DOMAIN-SUFFIX,jd.c-ptsp.com.cn,REJECT
+DOMAIN-SUFFIX,janapi.jd.com,REJECT
+
+# 核心业务、外链跳转与图片 CDN 直连快速通道（跳过末尾 GEOIP CN 同步 DNS 解析锁）
+DOMAIN-SUFFIX,jd.com,DIRECT
+DOMAIN-SUFFIX,jddj.com,DIRECT
+DOMAIN-SUFFIX,360buyimg.com,DIRECT
+DOMAIN-SUFFIX,360buy.com,DIRECT
+DOMAIN-SUFFIX,3.cn,DIRECT
+DOMAIN-SUFFIX,jdpay.com,DIRECT
+DOMAIN-SUFFIX,300hu.com,DIRECT
+DOMAIN-SUFFIX,healthjd.com,DIRECT
+DOMAIN-SUFFIX,jkcsjd.com,DIRECT
+DOMAIN-SUFFIX,jingxi.com,DIRECT
+[Rewrite]
+# 请求头：剥离京东网关响应加密协商头与字典压缩协商头（对应 Surge [Header Rewrite]）
+request if ${url} ~= /^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\// then request.header.del("j-e-c") | request.header.del("J-E-C") | request.header.del("j-e-h") | request.header.del("J-E-H") | request.header.del("available-dictionary") | request.header.del("Available-Dictionary")
+
+# 本地造响应（对应 Surge [Map Local]）：Loon 在请求发出前就生成响应，不连网
+response if ${url} ~= /^https?:\/\/sh\.jd\.com\/j\// then response.body.mock("json", `{"code":"0","state":"1"}`, 200)
+response if ${url} ~= /^https?:\/\/ccc-x\.jd\.com\/dsp\// then response.body.mock("json", `{"state":"1"}`, 200)
+response if ${url} ~= /^https?:\/\/(?:mars\.jd\.com\/log\/|uranus\.jd\.com\/log\/|saturn\.jd\.com\/log\/|perf(?:-lite)?\.m\.jd\.com\/app_monitor\/|ex\.m\.jd\.com\/exception_monitor\/|cactus\.jd\.com\/behavior_report|h5speed\.m\.jd\.com\/(?:v\d+|event)\/|cltm\.jd\.com\/event\/|anti-sdk-report\.m\.jd\.com\/|dsap\.jd\.com\/api\/v\d+\/websdk\/report|mllog\.jd\.com\/|policy\.jd\.com\/m\/log\/|sgm-w\.jd\.com\/h5|talos-transfer\.jd\.com\/upload)/ then response.body.mock("json", `{"code":0,"c":"0","errCode":"0"}`, 200)
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=cfc_traces(?:&|$)/ then response.body.mock("json", `{"result":"请求成功","resultCode":"1"}`, 200)
+response if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/mall\/active\/3LdUeBmbQLYm1FK7rnv7E2tLuNLS\// then response.body.mock("html", "", 200)
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=(?:queryPagePopWindow|babelGetGuideTips|getWidgetV\d+|stationPullService|pendant|videoRedPacket|hourOrder_entrance_bubble|discoverCorner\w*|bottomNavigationCorner\w*)(?:&|$)/ then response.body.mock("json", `{"code":"0","subCode":"0","isShow":"0","msg":"success","result":{},"success":true}`, 200)
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=cornerCarousel(?:&|$)/ then response.body.mock("json", `{"code":"0","bizCode":"0","message":"success","data":{"cornerInfoList":[]}}`, 200)
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=getBubbleInfo(?:&|$)/ then response.body.mock("json", `{"code":"0","result":[]}`, 200)
+response if ${url} ~= /^https?:\/\/storage\.360buyimg\.com\/jdpure\/blank\.png/ then response.body.mock("png", "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg==", 200, true)
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=searchBoxWord(?:&|$)/ then response.body.mock("json", `{"code":"0","data":[],"list":[]}`, 200)
+response if ${url} ~= /^https?:\/\/color\.jddj\.com\/client\.action\?(?:.*&)?functionId=search_recommendRanking(?:&|$)/ then response.body.mock("json", `{"code":"0","result":[]}`, 200)
+response if ${url} ~= /^https?:\/\/storage\.jd\.com\/appcms\/\d+homeLabel\w*\.json/ then response.body.mock("json", `{}`, 200)
+response if ${url} ~= /^https?:\/\/storage\.360buyimg\.com\/appcartsoa\/(?:client\/cart_egg_entry|datataro)\.json/ then response.body.mock("json", `{}`, 200)
+
+[Script]
+# 远程脚本已镜像到本仓库，地址带 ?v= 版本参数（Loon 按 URL 缓存远程脚本）
+response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|hours_home|hours_feeds_\d+|hours_feeds_page|wmHome|dp\w*|dianping\w*|uniformRecommend\w*|payFinish\w*|getPayFinish\w*|queryMessages\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|queryUpgradeMultiTab|myjdSetBusiness|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf)(?:&|$)/ then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/jdpure/JDPure.v17.js?v=18-3b1c80b8", {${KeepTejia}, ${KeepNew}, ${KeepWallet}}) with timeout=8, requires_body=true, tag="JDPure-Core"
+request if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/jdpure\// then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/jdpure/JDPure.v17.js?v=18-3b1c80b8", {${KeepTejia}, ${KeepNew}, ${KeepWallet}}) with timeout=10, requires_body=true, tag="JDPure-Settings"
+response if ${url} ~= /^https?:\/\/(?:pro|h5static)\.m\.jd\.com\/mall\/active\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)\// then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/jdpure/JDPure.v17.js?v=18-3b1c80b8", {${KeepTejia}, ${KeepNew}, ${KeepWallet}}) with timeout=8, requires_body=true, tag="JDPure-H5"
+
+[Mitm]
+hostname = api.m.jd.com, beta-api.m.jd.com, api-ai.jd.com, color.jddj.com, pro.m.jd.com, h5static.m.jd.com, storage.jd.com, storage.360buyimg.com, mars.jd.com, sh.jd.com, ccc-x.jd.com, uranus.jd.com, saturn.jd.com, perf.m.jd.com, perf-lite.m.jd.com, ex.m.jd.com, cactus.jd.com, h5speed.m.jd.com, cltm.jd.com, anti-sdk-report.m.jd.com, dsap.jd.com, mllog.jd.com, policy.jd.com, sgm-w.jd.com, talos-transfer.jd.com

@@ -1,0 +1,22 @@
+{
+  "last_sync": "2026-12-07 00:24:12 UTC",
+  "upstream_repo": "Hey-sayiwanna/Surge-Modules",
+  "upstream_url": "https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/JDPure.sgmodule",
+  "upstream_commit": "1a56c85e6fc86a675a7a81361c3498eb2d2c9a71",
+  "upstream_commit_time": "2026-12-07T01:41:06+08:00",
+  "upstream_version": "18",
+  "upstream_date": "2026-12-06",
+  "upstream_sha256": "e7d237a4f0254a819c7a7b39e73c05e1a2f3d3608ea65d2f0cfee10df3090412",
+  "scripts": {
+    "JDPure.v17.js": {
+      "source": "https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/JDPure.v17.js",
+      "upstream_sha256": "72be80af5d2301227a1d6ee8d2797a1da62dce0c8f7257558d50dae3e267faeb",
+      "loon_sha256": "3b1c80b8c372b1e20f6c6908979d64b7fb802d484fa5cc851e68bf410eed3172",
+      "url": "https://raw.githubusercontent.com/Yjwj205/loon-modules/main/jdpure/JDPure.v17.js?v=18-3b1c80b8"
+    }
+  },
+  "warnings": [
+    "Script JDPure-Settings 使用 Surge engine=webview；Loon 无此概念，按普通脚本处理（脚本自身需支持 $done({response})）",
+    "Surge [Host] `*.jddebug.com = 0.0.0.0` 在 Loon 用 REJECT 规则替代（不写死 0.0.0.0）"
+  ]
+}

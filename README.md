@@ -31,6 +31,7 @@
 | `workbuddy-report.plugin` | 2026-11-24 | 3.5.1 (983) | 新版 Script（v2）· WorkBuddy 面板日报（公开版） |
 | `workbuddy-report.sgmodule` | 2026-11-25 | — | Surge 模块 · 与 Loon 版共用脚本 |
 | `youtube-enhance/youtube-enhance.plugin` | 2026-11-12 | 3.5.1 (988) | 新版 Script（v2） |
+| `jdpure/JDPure.lpx` | 2026-12-06（上游） | 3.5.1 (983) | 新版 Rewrite + Script（v2）· 京东去广告（Surge 模块源码级转换，自动跟随上游） |
 | `youtube-zh/YouTube-zh.lpx` | 2026-11-07（上游） | 3.5.1 (983) | 新版 Script（v2）· 汉化 + 自动跟随上游 |
 | `chinamobile/ChinaMobile.lpx` | 2026-12-06 | 3.5.1 (983) | 新版 Rewrite + Script（v2）· 中国移动去广告（自托管重建） |
 
