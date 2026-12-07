@@ -206,7 +206,17 @@ def main():
                 raw = open(cand, "rb").read() if os.path.exists(cand) else http_get(u)
             else:
                 src = os.path.join(tmp, "upstream", name) if files and name in files else None
-                raw = open(src, "rb").read() if src and os.path.exists(src) else http_get(u)
+                if src and os.path.exists(src):
+                    raw = open(src, "rb").read()
+                else:
+                    try:
+                        raw = http_get(u)
+                    except Exception:  # noqa: BLE001
+                        bak = os.path.join(ROOT, name)
+                        if not os.path.exists(bak):
+                            raise
+                        log("上游脚本取不到，使用本地备份 %s" % name)
+                        raw = open(bak, "rb").read()
             try:
                 js = raw.decode("utf-8")
             except UnicodeDecodeError:
