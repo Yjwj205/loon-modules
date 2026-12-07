@@ -168,6 +168,22 @@ def _counts(surge_text, plugin):
     ]
 
 
+def write_json(path, data):
+    """写 upstream.json；如果除了 last_sync 之外什么都没变，就不动文件（避免每轮都产生提交）。"""
+    new = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    if os.path.exists(path):
+        try:
+            old = json.load(open(path, encoding="utf-8"))
+            a, b = dict(old), dict(data)
+            a.pop("last_sync", None)
+            b.pop("last_sync", None)
+            if a == b:
+                return
+        except Exception:  # noqa: BLE001
+            pass
+    write(path, new)
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="jdpure-")
     try:
@@ -256,8 +272,7 @@ def main():
             },
             "warnings": warnings,
         }
-        write_text(os.path.join(ROOT, "upstream.json"),
-                   json.dumps(upstream, ensure_ascii=False, indent=2) + "\n")
+        write_json(os.path.join(ROOT, "upstream.json"), upstream)
 
         # 5) 体检
         from check_plugin import check  # 同目录
