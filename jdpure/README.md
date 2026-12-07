@@ -17,7 +17,9 @@ Loon → 配置 → 插件 → 右上角 `+` → 粘贴地址。需要 **MITM �
 （`$loon` 平台识别、对象型 `$argument`、`$persistentStore.write(null, key)` 标准重置）。
 所以本仓库**直接镜像它**：
 
-- 插件正文逐字节保留，只把 `script-path` 换成本仓库 raw 地址，追加 `?v=19-<脚本哈希8位>`
+- 插件正文保留，只改两处：`script-path` 换成本仓库 raw 地址并追加 `?v=19-<脚本哈希8位>`；
+  4 条带 `argument={top_keep_tejia,...}` 的旧版 Script 改写成新版对象参数
+  （Loon 的对象型参数只在 `script(...)` 新版语法里生效，旧版 `argument=` 只传字符串，开关会失效）
 - 脚本 `JDPure.v18.js` 原样镜像（一个字节没改）
 
 之前那版「把 `.sgmodule` 源码级转换成 Loon 插件」的做法仍然保留：如果哪天上游把
