@@ -468,6 +468,14 @@ JS_PATCHES = [
 
 
 def patch_js(text, *, upstream_label, version_tag):
+    header = (
+        "// 【Loon 转换版】由 Yjwj205/loon-modules 的 jdpure/sync.py 自动生成，请勿手改。\n"
+        "// 上游：%s（版本 %s）\n"
+    ) % (upstream_label, version_tag)
+    # 上游脚本自己已经适配 Loon（会判断 $loon、支持对象型 $argument）时，逻辑一个字都不动
+    if "IS_LOON" in text or "typeof $loon" in text:
+        return header + text
+
     out = text
     for old, new in JS_PATCHES:
         if old not in out:
@@ -482,8 +490,4 @@ def patch_js(text, *, upstream_label, version_tag):
     ]:
         if old in out:
             out = out.replace(old, new)
-    header = (
-        "// 【Loon 转换版】由 Yjwj205/loon-modules 的 jdpure/sync.py 自动生成，请勿手改。\n"
-        "// 上游：%s（版本 %s）\n"
-    ) % (upstream_label, version_tag)
     return header + out

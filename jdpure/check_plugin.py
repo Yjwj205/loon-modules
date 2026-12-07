@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""对生成出来的 Loon 插件做静态自检：结构、参数、规则、Rewrite、Script、MITM。"""
+"""对 jdpure/JDPure.lpx 做静态自检。
+
+支持两种来源：
+  - mirror：镜像上游自带的 Loon 插件（新版 / 旧版 Script 语法都可能出现）
+  - convert：上游没有 Loon 插件时，由 convert.py 从 .sgmodule 转换出来的（新版语法）
+"""
 
 import re
 
-RULE_POLICIES_OK = {"DIRECT", "REJECT", "REJECT-DROP", "REJECT-IMG", "REJECT-DICT", "REJECT-ARRAY", "PROXY"}
+POLICIES_OK = {"DIRECT", "REJECT", "REJECT-DROP", "REJECT-IMG", "REJECT-DICT", "REJECT-ARRAY", "PROXY"}
+SURGE_ONLY = ("REJECT-NO-DROP", "REJECT-TINYGIF", "extended-matching", "pre-matching",
+              "engine=webview", "engine=jsc")
 WITH_KEYS_OK = {"enable", "tag", "img_url", "timeout", "debug", "requires_body", "binary_body_mode"}
 
 
@@ -18,6 +25,18 @@ def split_sections(text):
         elif cur:
             secs[cur].append(raw)
     return secs
+
+
+def body(secs, name, drop_comments=True):
+    out = []
+    for l in secs.get(name, []):
+        s = l.strip()
+        if not s:
+            continue
+        if drop_comments and (s.startswith("#") or s.startswith("//")):
+            continue
+        out.append(s)
+    return out
 
 
 def split_commas(s):
@@ -44,53 +63,43 @@ def split_commas(s):
     return out
 
 
-def count_surge(surge_text):
+def count_surge(text):
     secs, cur = {}, None
-    for raw in surge_text.splitlines():
+    for raw in text.splitlines():
         m = re.match(r"^\[([^\]]+)\]\s*$", raw.strip())
         if m:
             cur = m.group(1)
             secs[cur] = []
         elif cur:
             secs[cur].append(raw)
-    body = lambda n: [l for l in secs.get(n, []) if l.strip() and not l.strip().startswith(("#", "//"))]
-    return {
-        "rule": len(body("Rule")),
-        "header": len(body("Header Rewrite")),
-        "maplocal": len(body("Map Local")),
-        "script": len(body("Script")),
-    }
+    return {k: len(body(secs, k)) for k in ("Rule", "Header Rewrite", "Map Local", "Script")}
 
 
-def check(plugin, surge_text):
+def check(plugin, source_text=None, kind="mirror"):
     problems = []
     secs = split_sections(plugin)
 
-    # 必需的段
     for need in ("Argument", "Rule", "Rewrite", "Script", "Mitm"):
         if need not in secs:
             problems.append("缺少 [%s] 段" % need)
     if problems:
         return False, problems
 
-    # [Argument]
+    # 参数
     args = {}
-    for line in secs["Argument"]:
-        s = line.strip()
-        if not s or s.startswith("#"):
-            continue
-        m = re.match(r"^([A-Za-z0-9_]+)\s*=\s*(switch|input|select),(.*)$", s)
+    for line in body(secs, "Argument"):
+        m = re.match(r"^([A-Za-z0-9_]+)\s*=\s*(switch|input|select),(.*)$", line)
         if not m:
-            problems.append("Argument 行格式不对：%s" % s)
+            problems.append("Argument 行格式不对：%s" % line)
             continue
         args[m.group(1)] = m.group(2)
         if m.group(2) == "switch" and split_commas(m.group(3))[0].strip() not in ("true", "false"):
-            problems.append("switch 默认值必须是 true/false：%s" % s)
+            problems.append("switch 默认值必须是 true/false：%s" % line)
     if not args:
         problems.append("没有解析出任何参数")
 
-    # [Rule]
-    rules = [l.strip() for l in secs["Rule"] if l.strip() and not l.strip().startswith("#")]
+    # 规则
+    rules = body(secs, "Rule")
     for r in rules:
         if r.count("(") != r.count(")"):
             problems.append("规则括号不平衡：%s" % r)
@@ -98,59 +107,105 @@ def check(plugin, surge_text):
         if len(parts) < 3:
             problems.append("规则字段不足：%s" % r)
             continue
-        policy = parts[2] if parts[0].upper() not in ("AND", "OR", "NOT") else None
-        if policy and policy not in RULE_POLICIES_OK:
-            problems.append("插件规则策略不在 Loon 允许范围：%s" % r)
-    s_count = count_surge(surge_text)
-    if len(rules) != s_count["rule"]:
-        problems.append("规则数量不一致：上游 %d / 生成 %d" % (s_count["rule"], len(rules)))
+        if parts[0].upper() not in ("AND", "OR", "NOT"):
+            if parts[2] not in POLICIES_OK:
+                problems.append("插件规则策略不在 Loon 允许范围：%s" % r)
+        for bad in ("REJECT-NO-DROP", "REJECT-TINYGIF", "extended-matching", "pre-matching"):
+            if bad in r:
+                problems.append("残留 Surge 专属写法 %s：%s" % (bad, r))
 
-    # [Rewrite]
-    rw = [l.strip() for l in secs["Rewrite"] if l.strip() and not l.strip().startswith("#")]
-    header_n = len([l for l in rw if "request.header." in l])
-    mock_n = len([l for l in rw if "response.body.mock(" in l])
+    # Rewrite（旧版 `^regex action ...` 或新版 `request if ... then ...`）
+    rw = body(secs, "Rewrite")
     for l in rw:
-        if not re.match(r"^(request|response) if \$\{url\} ~= /.*?/ then ", l):
-            problems.append("Rewrite 行格式不对：%s" % l[:80])
-        if l.count("~= /") and l.count("/ then ") < 1:
-            problems.append("Rewrite 正则未闭合：%s" % l[:80])
-    if header_n != 1:
-        problems.append("Header Rewrite 应合并成 1 条 request.header 行，实际 %d" % header_n)
-    if mock_n != s_count["maplocal"]:
-        problems.append("Map Local 数量不一致：上游 %d / 生成 %d" % (s_count["maplocal"], mock_n))
+        if l.startswith("request if ") or l.startswith("response if "):
+            m = re.match(r"^(?:request|response) if \$\{url\} ~= \/(.+)\/ then ", l)
+            if not m:
+                problems.append("新版 Rewrite 行格式不对：%s" % l[:100])
+                continue
+            regex = m.group(1)
+        else:
+            regex = l.split()[0]
+            if not l.split()[1:]:
+                problems.append("旧版 Rewrite 缺少动作：%s" % l[:100])
+        try:
+            re.compile(regex)
+        except re.error as e:
+            problems.append("Rewrite 正则不合法（%s）：%s" % (e, regex[:80]))
+        for bad in ("REJECT-NO-DROP", "REJECT-TINYGIF"):
+            if bad in l:
+                problems.append("残留 Surge 策略：%s" % l[:100])
 
-    # [Script]
-    scripts = [l.strip() for l in secs["Script"] if l.strip() and not l.strip().startswith("#")]
-    if len(scripts) != s_count["script"]:
-        problems.append("Script 数量不一致：上游 %d / 生成 %d" % (s_count["script"], len(scripts)))
+    # Script
+    scripts = body(secs, "Script")
+    if not scripts:
+        problems.append("[Script] 是空的")
     for l in scripts:
-        if not re.match(r"^(request|response) if \$\{url\} ~= /.*?/ then script\(\"https?://", l):
-            problems.append("Script 行格式不对：%s" % l[:100])
-            continue
-        for n in re.findall(r"\$\{([^}]+)\}", l):
-            if n != "url" and n not in args:
-                problems.append("Script 引用了未声明参数 ${%s}" % n)
-        m = re.search(r"\bwith (.+)$", l)
-        if m:
-            for kv in split_commas(m.group(1)):
-                if "=" in kv:
-                    k = kv.split("=", 1)[0].strip()
-                    if k not in WITH_KEYS_OK:
-                        problems.append("Script with 未知字段 %s" % k)
-        if "requires_body=true" not in l and "requires_body = true" not in l:
-            problems.append("Script 没有 requires_body=true：%s" % l[:60])
-        if "?v=" not in l:
-            problems.append("Script 地址缺少 ?v= 版本参数：%s" % l[:60])
+        if l.startswith("http-request ") or l.startswith("http-response "):
+            m = re.match(r"^(http-request|http-response)\s+(\S+)\s+script-path=([^,\s]+)", l)
+            if not m:
+                problems.append("旧版 Script 行格式不对：%s" % l[:120])
+                continue
+            try:
+                re.compile(m.group(2))
+            except re.error as e:
+                problems.append("Script 正则不合法（%s）：%s" % (e, m.group(2)[:80]))
+            url = m.group(3)
+            argm = re.search(r"argument=\{([^}]*)\}", l)
+            if argm:
+                for n in [x.strip() for x in argm.group(1).split(",") if x.strip()]:
+                    n = n.replace("${", "").replace("}", "")
+                    if n not in args:
+                        problems.append("Script 引用了未声明参数 %s" % n)
+        else:
+            m = re.match(r"^(request|response) if \$\{url\} ~= \/(.+)\/ then script\(\"([^\"]+)\"", l)
+            if not m:
+                problems.append("Script 行格式不对：%s" % l[:120])
+                continue
+            try:
+                re.compile(m.group(2))
+            except re.error as e:
+                problems.append("Script 正则不合法（%s）：%s" % (e, m.group(2)[:80]))
+            url = m.group(3)
+            argm = re.search(r", \{([^}]*)\}\)", l)
+            if argm:
+                for n in re.findall(r"\$\{([^}]+)\}", argm.group(1)):
+                    if n not in args:
+                        problems.append("Script 引用了未声明参数 %s" % n)
+            wm = re.search(r"\bwith (.+)$", l)
+            if wm:
+                for kv in split_commas(wm.group(1)):
+                    if "=" in kv and kv.split("=", 1)[0].strip() not in WITH_KEYS_OK:
+                        problems.append("Script with 未知字段 %s" % kv.split("=", 1)[0].strip())
+        if REPO_RAW not in url:
+            problems.append("Script 地址没有指向本仓库：%s" % url[:90])
+        if "?v=" not in url:
+            problems.append("Script 地址缺少 ?v= 版本参数：%s" % url[:90])
 
-    # [Mitm]
-    mitm = " ".join(secs["Mitm"])
+    # MITM
+    mitm = " ".join(secs.get("Mitm", []))
     if "hostname" not in mitm:
         problems.append("[Mitm] 缺少 hostname")
+    for h in ("api.m.jd.com", "pro.m.jd.com"):
+        if h not in mitm:
+            problems.append("MITM 缺少 %s" % h)
 
     # 元数据
-    if "#!loon_version" not in plugin:
-        problems.append("缺少 #!loon_version")
-    if "#!name" not in plugin:
-        problems.append("缺少 #!name")
+    for k in ("#!name", "#!desc", "#!date"):
+        if k + " =" not in plugin and k + "=" not in plugin:
+            problems.append("缺少 %s" % k)
+
+    # 转换模式：数量守恒
+    if kind == "convert" and source_text:
+        s = count_surge(source_text)
+        if len(rules) != s["Rule"]:
+            problems.append("规则数量不一致：上游 %d / 生成 %d" % (s["Rule"], len(rules)))
+        mock_n = len([l for l in rw if "response.body.mock(" in l])
+        if mock_n != s["Map Local"]:
+            problems.append("Map Local 数量不一致：上游 %d / 生成 %d" % (s["Map Local"], mock_n))
+        if len(scripts) != s["Script"]:
+            problems.append("Script 数量不一致：上游 %d / 生成 %d" % (s["Script"], len(scripts)))
 
     return (not problems), problems
+
+
+REPO_RAW = "https://raw.githubusercontent.com/Yjwj205/loon-modules/main/jdpure"
