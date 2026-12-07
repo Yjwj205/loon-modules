@@ -1,0 +1,22 @@
+#!name = 途虎养车 净化
+#!desc = 去掉途虎养车 App 的开屏广告、首页弹窗、消息广告与订单页推广，5 个开关可自定义。脚本自托管于本仓库，不依赖第三方 CDN。
+#!author = Yjwj205
+#!homepage = https://github.com/Yjwj205/loon-modules
+#!icon = car.fill
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-07
+#!tag = 去广告
+#!type = normal
+
+[Argument]
+RemoveSplash = switch,true,tag=开屏广告,desc=拦截 App 启动时的开屏广告，直接进入首页
+RemovePopup = switch,true,tag=首页弹窗,desc=拦截首页、活动页、生日等弹窗
+RemoveMsgAd = switch,true,tag=消息广告,desc=拦截消息中心的广告与推广卡片
+RemoveOrderAd = switch,true,tag=订单页推广,desc=拦截订单列表与订单详情页的推广弹窗
+RemoveBanner = switch,false,tag=频道横幅,desc=移除我的页、美容、轮胎列表等 Banner（可能影响活动入口，默认关闭）
+
+[Script]
+response if ${url} ~= /(flashScreen\/getFlashScreen|SelectHomePagePopup|User\/GetPopupInfo|User\/GetPopupPage|User\/GetPopupReward|User\/GetUserBirthdayPopupImage|Order\/GetPopUpAds|User\/GetMessageBoxAdInfo|User\/GetUserCenterBannerList|Beautify\/GetBeautyBanners|Product\/GetTireListBanners|Action\/GetBannerList|Order\/GetConfigBanners)/ then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/tuhu/TuhuAdblock.js?v=20261207-1", {${RemoveSplash}, ${RemovePopup}, ${RemoveMsgAd}, ${RemoveOrderAd}, ${RemoveBanner}}) with requires_body=true, timeout=10, tag="途虎养车 去广告"
+
+[Mitm]
+hostname = api.tuhu.cn, cl-gateway.tuhu.cn, maint-api.tuhu.cn, gateway.tuhu.cn
