@@ -13,6 +13,7 @@
  *
  * 注意：
  *   - 插件里的「抓取 Cookie」开关关闭后本脚本不再执行，已保存的 Cookie 仍然可用；
+ *   - 运行时开关 ikuuu_capture_switch（on/off）可覆盖模块参数（Loon 只能用它关闭）；
  *   - 只有登录后才会出现的会话 Cookie（auth / uid+key / session 等）才会保存，
  *     游客 Cookie（如 __cf_bm）不会覆盖已保存的值；
  *   - 需要 Loon 开启 MitM 且已安装/信任证书（插件已声明 hostname = ikuuu.org）；
@@ -27,6 +28,32 @@
 
   var args = ($argument && typeof $argument === "object") ? $argument : {};
   var notifyEnabled = args.notify !== false;
+
+  // —— 运行时抓取开关 ——
+  // 取值：on / off；未设置或其它值 → 跟随模块参数 capture。
+  // 注意：Loon 插件里 script 行带 enable=${capture}，capture=false 时脚本根本不会执行，
+  // 因此 Loon 只能靠运行时开关「关闭」，要「开启」仍需把插件开关打开。
+  var CAPTURE_KEY = "ikuuu_capture_switch";
+  function moduleCaptureEnabled() {
+    var v = args.capture;
+    if (typeof v === "string") {
+      v = v.trim().toLowerCase();
+      return !(v === "false" || v === "0" || v === "off" || v === "no");
+    }
+    return v !== false;
+  }
+  function captureEnabled() {
+    var runtime = "";
+    try { runtime = String($persistentStore.read(CAPTURE_KEY) || "").trim().toLowerCase(); } catch (e) {}
+    if (runtime === "on" || runtime === "true" || runtime === "1") return true;
+    if (runtime === "off" || runtime === "false" || runtime === "0") return false;
+    return moduleCaptureEnabled();
+  }
+
+  if (!captureEnabled()) {
+    console.log("[iKuuu] 抓取开关已关闭（模块参数或运行时开关），跳过");
+    return $done({});
+  }
 
   function notify(subtitle, content) {
     if (!notifyEnabled) return;

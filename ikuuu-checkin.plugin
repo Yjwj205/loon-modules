@@ -5,7 +5,7 @@
 #!icon = calendar.badge.checkmark
 #!system = iOS
 #!loon_version = 3.5.1(983)
-#!date = 2026-11-25
+#!date = 2026-12-09
 #!tag = 签到
 #!type = normal
 
@@ -20,7 +20,7 @@ expireInfo = switch,true,tag=CK 剩余天数,desc=开启后签到通知里显示
 parallel = switch,false,tag=先读流量再签到,desc=打开后先把流量页读完再发签到，页面一定早于签到落库；剩余流量 = 页面读数 + 今日签到赠送（≈）。关掉则签到后再读，数字就是官网口径
 
 [Script]
-request if ${url} ~= /^https?:\/\/(?:www\.)?ikuuu\.org\//i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/ikuuu-cookie.js", {${notify}}) with enable=${capture}, tag="iKuuu Cookie 抓取"
+request if ${url} ~= /^https?:\/\/(?:www\.)?ikuuu\.org\//i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/ikuuu-cookie.js?v=20261209", {${notify}}) with enable=${capture}, tag="iKuuu Cookie 抓取"
 
 generic then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/ikuuu-checkin.js", {${cookie}, ${notify}, ${requestNode}, ${expireInfo}, ${parallel}}) with tag="iKuuu 签到（手动）", timeout=60, img_url="calendar.badge.checkmark"
 
