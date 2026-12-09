@@ -1,9 +1,9 @@
 {
-  "last_sync": "2026-12-08 23:44:58 UTC",
+  "last_sync": "2026-12-09 23:47:10 UTC",
   "upstream_repo": "Hey-sayiwanna/Surge-Modules",
   "upstream_url": "https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/JDPure.plugin",
-  "upstream_commit": "943bda9744c64c9a99c9e48f17916f2c8cd603db",
-  "upstream_commit_time": "2026-12-09T01:59:31+08:00",
+  "upstream_commit": "d9f28bbb850ee4001aaf9b0de5f2a4a9b5301a62",
+  "upstream_commit_time": "2026-12-09T23:01:35+08:00",
   "upstream_version": "19",
   "upstream_date": "2026-12-07",
   "source_kind": "mirror",
