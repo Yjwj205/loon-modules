@@ -227,13 +227,13 @@
 
   function finish(subtitle, content) {
     var body = String(content);
-    // 总耗时：脚本启动 → 播报，慢在面板 API 还是脚本本身一眼能看出来
+    // 总耗时放在标题右边：脚本启动 → 播报，慢在面板 API 还是脚本本身一眼能看出来
     var elapsed = Date.now() - T0;
-    var text = (body ? body + "\n" : "") + "⏱ 耗时 " + elapsed + " ms";
+    var title = TITLE + " · " + elapsed + " ms";
 
     if (notifyOn) {
       try {
-        $notification.post(TITLE, subtitle, text);
+        $notification.post(title, subtitle, body);
       } catch (e) {
         console.log("[WorkBuddy] 通知发送失败：" + e);
       }
@@ -248,8 +248,8 @@
       if (/获取失败|未配置/.test(subtitle)) color = "#FF6B6B";
       else if (/部分数据缺失/.test(body)) color = "#FBBF24";
       return $done({
-        title: "🦊 " + TITLE,
-        content: (subtitle ? subtitle + "\n" : "") + text,
+        title: "🦊 " + title,
+        content: (subtitle ? subtitle + "\n" : "") + body,
         icon: "chart.bar.doc.horizontal",
         "icon-color": color
       });

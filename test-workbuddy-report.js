@@ -173,7 +173,7 @@ console.log("\n[WorkBuddy] 正常播报");
   });
   const n = note(r);
   ok("发出一条通知", r.notes.length === 1);
-  ok("标题为 WorkBuddy 面板日报", n.title === "WorkBuddy 面板日报", n.title);
+  ok("标题为 WorkBuddy 面板日报（带耗时）", /^WorkBuddy 面板日报 · \d+ ms$/.test(n.title), n.title);
   ok("签到 5/6（按 uid 去重、过滤昨天）", n.content.indexOf("✅ 今日签到：5/6 个账号") >= 0, n.content);
   ok("没有副标题", n.subtitle === "", n.subtitle);
   ok("点名未签到账号 f", n.content.indexOf("🙈 未签：账号F") >= 0, n.content);
@@ -185,7 +185,7 @@ console.log("\n[WorkBuddy] 正常播报");
     n.content.indexOf("今日入账") < n.content.indexOf("未签：") &&
     n.content.indexOf("未签：") < n.content.indexOf("消耗与剩余"), n.content);
   ok("token 数格式 6.23M", n.content.indexOf("6.23M tokens") >= 0, n.content);
-  ok("播报带耗时", /⏱ 耗时 \d+ ms/.test(n.content), n.content);
+  ok("播报标题带耗时", /^WorkBuddy 面板日报 · \d+ ms$/.test(n.title), n.title);
   ok("baseURL 末尾斜杠被去掉", r.calls[0].url === "http://1.2.3.4:7864/api/sysinfo", r.calls[0].url);
   ok("带上 Bearer Token", r.calls[0].headers.Authorization === "Bearer wbt_test");
   ok("6 个只读 GET 各请求一次", r.calls.length === 6, String(r.calls.length));
@@ -727,7 +727,7 @@ console.log("\n[WorkBuddy] Surge 信息面板");
   });
   const out = r.doneCalls[0] || {};
   ok("面板模式照常发通知", r.notes.length === 1, JSON.stringify(r.notes));
-  ok("面板标题", out.title === "🦊 WorkBuddy 面板日报", String(out.title));
+  ok("面板标题", /^🦊 WorkBuddy 面板日报 · \d+ ms$/.test(out.title), String(out.title));
   ok("面板正文包含播报", /今日签到：6\/6/.test(out.content || ""), out.content);
   ok("返回统计图标", out.icon === "chart.bar.doc.horizontal" && out["icon-color"] === "#A78BFA",
     out.icon + " / " + out["icon-color"]);
