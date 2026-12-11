@@ -185,6 +185,7 @@ console.log("\n[WorkBuddy] 正常播报");
     n.content.indexOf("今日入账") < n.content.indexOf("未签：") &&
     n.content.indexOf("未签：") < n.content.indexOf("消耗与剩余"), n.content);
   ok("token 数格式 6.23M", n.content.indexOf("6.23M tokens") >= 0, n.content);
+  ok("播报带耗时", /⏱ 耗时 \d+ ms/.test(n.content), n.content);
   ok("baseURL 末尾斜杠被去掉", r.calls[0].url === "http://1.2.3.4:7864/api/sysinfo", r.calls[0].url);
   ok("带上 Bearer Token", r.calls[0].headers.Authorization === "Bearer wbt_test");
   ok("6 个只读 GET 各请求一次", r.calls.length === 6, String(r.calls.length));

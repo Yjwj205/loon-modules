@@ -227,16 +227,19 @@
 
   function finish(subtitle, content) {
     var body = String(content);
+    // 总耗时：脚本启动 → 播报，慢在面板 API 还是脚本本身一眼能看出来
+    var elapsed = Date.now() - T0;
+    var text = (body ? body + "\n" : "") + "⏱ 耗时 " + elapsed + " ms";
 
     if (notifyOn) {
       try {
-        $notification.post(TITLE, subtitle, body);
+        $notification.post(TITLE, subtitle, text);
       } catch (e) {
         console.log("[WorkBuddy] 通知发送失败：" + e);
       }
     }
 
-    console.log("[WorkBuddy] " + VERSION + " 总耗时 " + (Date.now() - T0) + "ms" +
+    console.log("[WorkBuddy] " + VERSION + " ⏱ 耗时 " + elapsed + " ms" +
       (subtitle ? " | " + subtitle : "") + " | " + body.replace(/\n/g, " / "));
 
     // Surge 面板模式：除了通知，再把结果画在卡片上
@@ -246,7 +249,7 @@
       else if (/部分数据缺失/.test(body)) color = "#FBBF24";
       return $done({
         title: "🦊 " + TITLE,
-        content: (subtitle ? subtitle + "\n" : "") + body,
+        content: (subtitle ? subtitle + "\n" : "") + text,
         icon: "chart.bar.doc.horizontal",
         "icon-color": color
       });
