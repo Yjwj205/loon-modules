@@ -9,8 +9,15 @@
 
 import re
 
-POLICIES_OK = {"DIRECT", "REJECT", "REJECT-DROP", "REJECT-IMG", "REJECT-DICT", "REJECT-ARRAY", "PROXY"}
-SURGE_ONLY = ("REJECT-NO-DROP", "REJECT-TINYGIF", "extended-matching", "pre-matching",
+# Loon 官方 Policy 文档（2026-12 版）的拒绝策略：普通版 + NO-DROP 版。
+# NO-DROP = 保留原拒绝行为，不会被 Loon 在短时间内反复命中时自动升级成静默丢弃。
+POLICIES_OK = {"DIRECT", "PROXY", "REJECT", "REJECT-DROP",
+               "REJECT-NO-DROP",
+               "REJECT-IMG", "REJECT-IMG-NO-DROP",
+               "REJECT-VIDEO", "REJECT-VIDEO-NO-DROP",
+               "REJECT-DICT", "REJECT-DICT-NO-DROP",
+               "REJECT-ARRAY", "REJECT-ARRAY-NO-DROP"}
+SURGE_ONLY = ("REJECT-TINYGIF", "extended-matching", "pre-matching",
               "engine=webview", "engine=jsc")
 WITH_KEYS_OK = {"enable", "tag", "img_url", "timeout", "debug", "requires_body", "binary_body_mode"}
 
@@ -110,7 +117,7 @@ def check(plugin, source_text=None, kind="mirror"):
         if parts[0].upper() not in ("AND", "OR", "NOT"):
             if parts[2] not in POLICIES_OK:
                 problems.append("插件规则策略不在 Loon 允许范围：%s" % r)
-        for bad in ("REJECT-NO-DROP", "REJECT-TINYGIF", "extended-matching", "pre-matching"):
+        for bad in ("REJECT-TINYGIF", "extended-matching", "pre-matching"):
             if bad in r:
                 problems.append("残留 Surge 专属写法 %s：%s" % (bad, r))
 

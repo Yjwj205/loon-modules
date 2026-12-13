@@ -19,7 +19,9 @@ ARG_NAMES = {
 }
 
 POLICY_MAP = {
-    "REJECT-NO-DROP": "REJECT",
+    # Loon 3.2 起支持 NO-DROP 系列：语义与 Surge 一致（保留原拒绝行为，
+    # 不会被短时间内反复命中而自动升级成静默丢弃），直接沿用。
+    "REJECT-NO-DROP": "REJECT-NO-DROP",
     "REJECT-TINYGIF": "REJECT-IMG",
     "REJECT-DROP": "REJECT-DROP",
     "REJECT": "REJECT",

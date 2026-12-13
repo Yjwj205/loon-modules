@@ -47,10 +47,15 @@ t("规则：括号平衡、策略合法、无 Surge 专属写法", () => {
   assert.ok(rules.length >= 30, "规则太少: " + rules.length);
   for (const r of rules) {
     assert.strictEqual((r.match(/\(/g) || []).length, (r.match(/\)/g) || []).length, "括号不平衡: " + r);
-    assert.ok(!/REJECT-NO-DROP|REJECT-TINYGIF|extended-matching|pre-matching,/.test(r), "残留 Surge 写法: " + r);
+    assert.ok(!/REJECT-TINYGIF|extended-matching|pre-matching,/.test(r), "残留 Surge 写法: " + r);
     if (!/^(AND|OR|NOT),/.test(r)) {
       const parts = r.split(",");
-      assert.ok(["DIRECT", "REJECT", "REJECT-DROP", "REJECT-IMG", "REJECT-DICT", "REJECT-ARRAY", "PROXY"].includes(parts[2]),
+      assert.ok(["DIRECT", "PROXY", "REJECT", "REJECT-DROP",
+        "REJECT-NO-DROP",
+        "REJECT-IMG", "REJECT-IMG-NO-DROP",
+        "REJECT-VIDEO", "REJECT-VIDEO-NO-DROP",
+        "REJECT-DICT", "REJECT-DICT-NO-DROP",
+        "REJECT-ARRAY", "REJECT-ARRAY-NO-DROP"].includes(parts[2]),
         "策略不合法: " + r);
     }
   }
