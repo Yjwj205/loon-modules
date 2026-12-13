@@ -62,8 +62,9 @@ GitHub Actions 每 3 小时检查一次上游（`.github/workflows/sync-jdpure.y
 
 ```bash
 python3 jdpure/sync.py
+JS=$(python3 -c "import json;print(list(json.load(open('jdpure/upstream.json'))['scripts'])[0])")
 node jdpure/test_plugin.js jdpure/JDPure.lpx
-node jdpure/test_loon.js jdpure/JDPure.v18.js
+node jdpure/test_loon.js "jdpure/$JS"
 ```
 
 ## 与上游的差异
@@ -71,6 +72,15 @@ node jdpure/test_loon.js jdpure/JDPure.v18.js
 只有 `script-path` 指向本仓库（带 `?v=`），其余一模一样。上游更新了脚本但没动插件时，
 `?v=` 里的脚本哈希会变，插件文件也会跟着变一次，用户更新插件后脚本才会重新下载
 （Loon 按 URL 缓存远程脚本）。
+
+### 拒绝策略 `-NO-DROP`
+
+上游从 v20 起把拒绝策略换成 `REJECT-NO-DROP`。这不是 Surge 专属写法：Loon 官方
+[Policy 文档](https://nsloon.app/docs/Policy/) 明确列出 `REJECT-NO-DROP` /
+`REJECT-IMG-NO-DROP` / `REJECT-VIDEO-NO-DROP` / `REJECT-DICT-NO-DROP` /
+`REJECT-ARRAY-NO-DROP`，语义是「保留原拒绝行为，短时间反复命中时不自动降级成
+`REJECT-DROP`」。`check_plugin.py` 与 `test_plugin.js` 的白名单已包含这些策略，
+不要把它们当成残留的 Surge 写法删掉。
 
 ## 相关
 
