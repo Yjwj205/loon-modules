@@ -34,6 +34,7 @@
 | `jdpure/JDPure.lpx` | 2026-12-07（上游 v19） | — | 京东去广告：镜像上游自带的 Loon 插件（只改脚本地址，自动跟随上游） |
 | `youtube-zh/YouTube-zh.lpx` | 2026-11-07（上游） | 3.5.1 (983) | 新版 Script（v2）· 汉化 + 自动跟随上游 |
 | `chinamobile/ChinaMobile.lpx` | 2026-12-06 | 3.5.1 (983) | 新版 Rewrite + Script（v2）· 中国移动去广告（自托管重建） |
+| `meituan/Meituan.lpx` | 2026-12-22 | 3.5.3 (1008) | 新版 Rewrite + Script（v2）· 美团去广告（Quantumult X 片段自动转换 + 跟随上游） |
 
 版本日期写在插件元数据 `#!date` 中，以后每次改动插件都同步更新这一行。
 
@@ -630,3 +631,27 @@ https://raw.githubusercontent.com/Yjwj205/loon-modules/main/chinamobile/ChinaMob
 - 原版两条 `reject` 复写 → `reject(200)` / `reject_dict(200)`；6 条 response 脚本合并为 1 条，过滤逻辑未改。
 - `CMCC_Cookie` 默认关闭；打开后抓取登录 Cookie，抓一次即可关回。
 - 如果还装着旧插件，先删除或关闭，避免重复修改。
+
+---
+
+# 美团 净化（Loon）
+
+文件：`meituan/Meituan.lpx` + `meituan/MT.js`
+
+上游：[ZenmoFeiShi/Qx](https://github.com/ZenmoFeiShi/Qx) 的 `MT.snippet`（Quantumult X 片段）+ `MT.js`，
+由 `meituan/sync.py` 自动转换，GitHub Actions 每 3 小时跟一次（`.github/workflows/sync-meituan.yml`）。
+
+## 安装
+
+```
+https://raw.githubusercontent.com/Yjwj205/loon-modules/main/meituan/Meituan.lpx
+```
+
+要求 Loon 3.5.3 (1008) 及以上（上游 `host-wildcard` 转成 `DOMAIN-WILDCARD` 需要这个版本）。没有参数开关，装上即生效。
+
+## 说明
+
+- 规则 46 条：`DOMAIN` 12 · `DOMAIN-WILDCARD` 1 · `IP-CIDR` 29 · `IP-CIDR6` 4；Rewrite 2 条；Script 8 条；Mitm 7 个域名。
+- QX `url reject` → 新版 Rewrite `reject(404)`；`url script-response-body` → 新版 response Script `requires_body=true`；脚本已镜像到本仓库，地址带 `?v=`。
+- 别和别的美团去广告插件（如 `MT-Clean.plugin`）同时开。
+- 转换对照、自动更新机制见 [`meituan/README.md`](meituan/README.md)。

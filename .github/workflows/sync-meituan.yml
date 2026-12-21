@@ -1,0 +1,55 @@
+name: 同步美团净化（QX → Loon 转换）
+
+# 每 3 小时检查上游 ZenmoFeiShi/Qx：
+# MT.snippet（Quantumult X 片段）→ 重新转换成 Loon 插件，镜像 MT.js，跑校验，有变化就提交。
+# 也可以在本页手动 Run workflow。
+
+on:
+  schedule:
+    - cron: "47 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-meituan
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 转换上游
+        run: python3 meituan/sync.py
+
+      - name: 校验插件与脚本
+        run: |
+          node meituan/test_plugin.js meituan/Meituan.lpx
+          node meituan/test_loon.js meituan/MT.js
+
+      - name: 有变化就提交
+        run: |
+          if [ -z "$(git status --porcelain meituan)" ]; then
+            echo "上游没有变化，跳过提交"
+            exit 0
+          fi
+          VER=$(python3 -c "import json;print(json.load(open('meituan/upstream.json'))['upstream_version'])")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A meituan
+          git commit -m "同步上游 美团净化（${VER}）"
+          git push || { git pull -q --rebase && git push; }
+
+      - name: 摘要
+        run: sed -n '1,20p' meituan/report.md >> "$GITHUB_STEP_SUMMARY"

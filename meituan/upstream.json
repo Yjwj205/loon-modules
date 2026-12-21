@@ -1,0 +1,27 @@
+{
+  "last_sync": "2026-12-21 17:56:06 UTC",
+  "upstream_repo": "ZenmoFeiShi/Qx",
+  "upstream_url": "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.snippet",
+  "upstream_script_url": "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js",
+  "upstream_commit": "b310dfcbe60bbb58498b62197fd40cddbed538c0",
+  "upstream_commit_time": "2026-12-22T00:14:13+08:00",
+  "upstream_version": "2026.10.25",
+  "upstream_name": "美团App 12.67.403",
+  "upstream_author": "TG@ZenMoFiShi",
+  "source_kind": "convert-qx",
+  "upstream_sha256": "e2c72b6676ad026b4f3c67f70614d7c2c7dafe0343c2dae4bb80b2762bf4e07a",
+  "scripts": {
+    "MT.js": {
+      "source": "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js",
+      "upstream_sha256": "9a48981f5d1cdac2d7c72c8f1164752ce712113eaf687aeeba2829e78c66308a",
+      "loon_sha256": "9a48981f5d1cdac2d7c72c8f1164752ce712113eaf687aeeba2829e78c66308a",
+      "url": "https://raw.githubusercontent.com/Yjwj205/loon-modules/main/meituan/MT.js?v=20261025-9a48981f"
+    }
+  },
+  "counts": {
+    "rules": 46,
+    "rewrites": 2,
+    "scripts": 8,
+    "mitm": 7
+  }
+}
