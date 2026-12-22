@@ -1,7 +1,7 @@
 # 美团净化 · Loon 版体检
 
 - 上游：`ZenmoFeiShi/Qx/MT.snippet`（美团App 12.67.403）· 上游日期 2026.10.25
-- 上游提交：`b310dfcbe60b` 2026-12-22T00:14:13+08:00
+- 上游提交：`9ee73d16f560` 2026-12-22T18:46:58+08:00
 - 生成方式：Quantumult X 片段 → Loon 插件自动转换（`meituan/sync.py`）
 - 统计：规则 46 条（DOMAIN 12 / DOMAIN-WILDCARD 1 / IP-CIDR 29 / IP-CIDR6 4）· Rewrite 2 条 · Script 8 条 · Mitm 7 个域名
 - 镜像脚本：`MT.js`
