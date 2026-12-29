@@ -1,10 +1,10 @@
 {
-  "last_sync": "2026-12-29 17:33:35 UTC",
+  "last_sync": "2026-12-29 23:56:28 UTC",
   "upstream_repo": "ZenmoFeiShi/Qx",
   "upstream_url": "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.snippet",
   "upstream_script_url": "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js",
-  "upstream_commit": "af8fcedd6a43a8121b01e6b6e9c2635b36c279a6",
-  "upstream_commit_time": "2026-12-29T22:47:18+08:00",
+  "upstream_commit": "d737ac8c3f3311cdd3d74e3b25aed5ee1ea0da53",
+  "upstream_commit_time": "2026-12-30T01:34:02+08:00",
   "upstream_version": "2026.10.25",
   "upstream_name": "美团App 12.67.403",
   "upstream_author": "TG@ZenMoFiShi",
