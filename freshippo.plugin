@@ -1,0 +1,39 @@
+#!name = 盒马去广告
+#!desc = 移除开屏广告、首页信息流广告及推广、弹窗广告、悬浮挂件、商品及购物车推荐，精简首页/购物车/频道/搜索页与底栏，我的页精简支持自定义开关，并剥离 zstd/dictionary 压缩以确保响应体可被重写。
+#!author = 可莉🅥 · 杏九（Surge 版）/ 转 Loon: Yjwj205
+#!homepage = https://hub.kelee.one
+#!icon = cart.fill
+#!system = iOS
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-30
+#!tag = 去广告
+#!type = normal
+
+[Argument]
+hideMemberCard = switch,true,tag=隐藏会员卡,desc=隐藏我的页会员卡入口
+hideSavingCard = switch,true,tag=隐藏省钱卡,desc=隐藏我的页省钱卡入口
+hideToolbar = switch,true,tag=隐藏常用工具栏,desc=隐藏我的页常用工具栏
+
+[Rule]
+AND,((DOMAIN,acs-m.freshippo.com),(PROTOCOL,UDP)),REJECT-NO-DROP
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/acs-m\.freshippo\.com\//i then request.header.set("Accept-Encoding", "gzip") | request.header.del(["available-dictionary", "Available-Dictionary", "x-zstd", "X-Zstd"])
+
+response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.queryindexpage\//i then response.json.jq(`if .data.pageType == "1" then .data.scenes |= [.[] | select(.bizCode == "three_row_circle")] else . end`)
+response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querychannelpage\//i then response.json.jq(`if .data.pageType == "216" then .data.scenes |= [.[] | select(.bizCode | IN("shop_walk_top_picture", "shop_walk_shop_util", "shop_walk_bistro"))] else . end`)
+response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/(mtop\.wdk\.lbs\.location\.shopdecideapi\.decideformain|mtop\.wdk\.lbs\.location\.shopdecideapi\.decidebygeocode)\//i then response.json.jq(`.data.groupList |= [.[] | .ext.tabConfig |= (.normalTabList = (.normalTabList | [.[] | select(.code as $c | ["HOME", "CLASSIFY", "CART", "MY"] | any(. == $c))]) | .normalTabListB = (.normalTabListB | [.[] | select(.code as $c | ["HOME", "CLASSIFY", "CART", "MY"] | any(. == $c))]))]`)
+
+response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querysinglepage\//i then response.body.mock("json", `{}`, 200)
+response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.sg\.queryinnerpage\//i then response.body.mock("json", `{}`, 200)
+response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.lbs\.address\.getshopinfolist\//i then response.body.mock("json", `{}`, 200)
+response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querysearchpage\//i then response.body.mock("json", `{}`, 200)
+response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.sg\.querysinglescene\//i then response.body.mock("json", `{}`, 200)
+response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.melon\.collocation\//i then response.body.mock("json", `{}`, 200)
+response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.fc\.recommend\.feedscommondservice\//i then response.body.mock("json", `{}`, 200)
+
+[Script]
+response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.(?:render\.(?:querysinglepage|queryindexpage|querysearchpage|querymypage|querytabfeedstream|queryChannelPage|querychannelfeedstream|querynoshopbanner)|sg\.querysinglescene)\//i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/freeshippo.js", {${hideMemberCard}, ${hideSavingCard}, ${hideToolbar}}) with requires_body=true, timeout=15, tag="盒马去广告"
+
+[Mitm]
+hostname = acs-m.freshippo.com
