@@ -20,10 +20,6 @@ AND,((DOMAIN,acs-m.freshippo.com),(PROTOCOL,UDP)),REJECT-NO-DROP
 [Rewrite]
 request if ${url} ~= /^https?:\/\/acs-m\.freshippo\.com\//i then request.header.set("Accept-Encoding", "gzip") | request.header.del(["available-dictionary", "Available-Dictionary", "x-zstd", "X-Zstd"])
 
-response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.queryindexpage\//i then response.json.jq(`if .data.pageType == "1" then .data.scenes |= [.[] | select(.bizCode == "three_row_circle")] else . end`)
-response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querychannelpage\//i then response.json.jq(`if .data.pageType == "216" then .data.scenes |= [.[] | select(.bizCode | IN("shop_walk_top_picture", "shop_walk_shop_util", "shop_walk_bistro"))] else . end`)
-response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/(mtop\.wdk\.lbs\.location\.shopdecideapi\.decideformain|mtop\.wdk\.lbs\.location\.shopdecideapi\.decidebygeocode)\//i then response.json.jq(`.data.groupList |= [.[] | .ext.tabConfig |= (.normalTabList = (.normalTabList | [.[] | select(.code as $c | ["HOME", "CLASSIFY", "CART", "MY"] | any(. == $c))]) | .normalTabListB = (.normalTabListB | [.[] | select(.code as $c | ["HOME", "CLASSIFY", "CART", "MY"] | any(. == $c))]))]`)
-
 response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querysinglepage\//i then response.body.mock("json", `{}`, 200)
 response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.sg\.queryinnerpage\//i then response.body.mock("json", `{}`, 200)
 response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.lbs\.address\.getshopinfolist\//i then response.body.mock("json", `{}`, 200)
@@ -33,7 +29,7 @@ response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.melon\.c
 response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.fc\.recommend\.feedscommondservice\//i then response.body.mock("json", `{}`, 200)
 
 [Script]
-response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.(?:render\.(?:querysinglepage|queryindexpage|querysearchpage|querymypage|querytabfeedstream|queryChannelPage|querychannelfeedstream|querynoshopbanner)|sg\.querysinglescene)\//i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/freeshippo.js", {${hideMemberCard}, ${hideSavingCard}, ${hideToolbar}}) with requires_body=true, timeout=15, tag="盒马去广告"
+response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.(?:render\.(?:querysinglepage|queryindexpage|querysearchpage|querymypage|querytabfeedstream|queryChannelPage|querychannelfeedstream|querynoshopbanner)|sg\.querysinglescene|lbs\.location\.shopdecideapi\.(?:decideformain|decidebygeocode))\//i then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/freeshippo.js", {${hideMemberCard}, ${hideSavingCard}, ${hideToolbar}}) with requires_body=true, timeout=15, tag="盒马去广告"
 
 [Mitm]
 hostname = acs-m.freshippo.com
