@@ -1,0 +1,50 @@
+name: 同步盒马脚本（上游 杏九/Freshippo）
+
+# 每 6 小时检查上游 xingjiu29/Freshippo 的 Freeshippo.js：
+# 重新套用 Loon 版改造（英文参数键 + 两个 Loon 专属分支），有变化就提交。
+# 上游结构变化（找不到插入点）时失败退出、不覆盖现有脚本。
+# 也可以在本页手动 Run workflow。
+
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-freshippo
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 重建 Loon 版脚本
+        run: python3 freshippo/sync.py
+
+      - name: 校验脚本语法
+        run: node --check freeshippo.js
+
+      - name: 有变化就提交
+        run: |
+          if [ -z "$(git status --porcelain freeshippo.js)" ]; then
+            echo "上游没有变化，跳过提交"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add freeshippo.js
+          git commit -m "同步上游 Freeshippo.js（Loon 版重建）"
+          git push || { git pull -q --rebase && git push; }
