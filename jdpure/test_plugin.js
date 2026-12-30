@@ -36,7 +36,7 @@ t("插件元数据完整", () => {
 });
 
 t("参数声明合法", () => {
-  assert.ok(Object.keys(args).length >= 3, "参数太少: " + Object.keys(args).join(","));
+  // v24 起上游把插件参数全部去掉、开关统一放进 App（京东「我的 → 设置 → 去广告设置」），[Argument] 段可为空
   for (const [k, v] of Object.entries(args)) {
     assert.ok(["true", "false"].includes(v), `switch ${k} 默认值应为 true/false，实际 ${v}`);
   }

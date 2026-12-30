@@ -86,13 +86,14 @@ def check(plugin, source_text=None, kind="mirror"):
     problems = []
     secs = split_sections(plugin)
 
-    for need in ("Argument", "Rule", "Rewrite", "Script", "Mitm"):
+    # [Argument] 从 v24 起不再必需：上游把插件参数全部去掉、开关统一放进 App（京东「我的 → 设置 → 去广告设置」）
+    for need in ("Rule", "Rewrite", "Script", "Mitm"):
         if need not in secs:
             problems.append("缺少 [%s] 段" % need)
     if problems:
         return False, problems
 
-    # 参数
+    # 参数（可选段）
     args = {}
     for line in body(secs, "Argument"):
         m = re.match(r"^([A-Za-z0-9_]+)\s*=\s*(switch|input|select),(.*)$", line)
@@ -102,7 +103,7 @@ def check(plugin, source_text=None, kind="mirror"):
         args[m.group(1)] = m.group(2)
         if m.group(2) == "switch" and split_commas(m.group(3))[0].strip() not in ("true", "false"):
             problems.append("switch 默认值必须是 true/false：%s" % line)
-    if not args:
+    if "Argument" in secs and not args:
         problems.append("没有解析出任何参数")
 
     # 规则

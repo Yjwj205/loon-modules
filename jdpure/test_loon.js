@@ -1,5 +1,6 @@
 // JDPure Loon 版功能自检：用 vm 模拟 Loon 的 Script 环境跑真实逻辑。
-// 上游脚本从 v18 起原生支持 Loon（$loon + 对象型 $argument），这里按 Loon 方式调用。
+// v24 起上游去掉了全部插件参数（开关统一放进京东「我的 → 设置 → 去广告设置」），
+// 脚本不再读 $argument，改为默认值 + $persistentStore 里的 JDPure_settings 覆盖。
 // 用法：node test_loon.js path/to/JDPure.v18.js
 const fs = require("fs");
 const vm = require("vm");
@@ -45,7 +46,7 @@ const replyJSON = (res) => {
 const tests = [];
 const t = (name, fn) => tests.push([name, fn]);
 
-t("welcomeHome：top_keep_tejia=false / top_keep_new=true", () => {
+t("welcomeHome：默认值顶栏保留特价、去新品", () => {
   const data = { multipleTabs: { content: { data: [
     { tabName: "首页", tabType: "0" },
     { tabName: "秒送", tabType: "1" },
@@ -54,13 +55,12 @@ t("welcomeHome：top_keep_tejia=false / top_keep_new=true", () => {
   ] } } };
   const res = run({
     url: "https://api.m.jd.com/client.action?functionId=welcomeHome",
-    argument: { top_keep_tejia: false, top_keep_new: true, keep_wallet: false },
     response: resp(data),
   });
-  assert.deepStrictEqual(replyJSON(res).multipleTabs.content.data.map((x) => x.tabName), ["首页", "秒送", "新品"]);
+  assert.deepStrictEqual(replyJSON(res).multipleTabs.content.data.map((x) => x.tabName), ["首页", "秒送", "特价"]);
 });
 
-t("welcomeHome：字符串参数仍然生效", () => {
+t("welcomeHome：设置页保存值生效（去特价、留新品）", () => {
   const data = { multipleTabs: { content: { data: [
     { tabName: "首页", tabType: "0" },
     { tabName: "特价", tabType: "1" },
@@ -68,29 +68,28 @@ t("welcomeHome：字符串参数仍然生效", () => {
   ] } } };
   const res = run({
     url: "https://api.m.jd.com/client.action?functionId=welcomeHome",
-    argument: "顶栏保留特价=0&顶栏保留新品=1",
     response: resp(data),
+    store: { JDPure_settings: JSON.stringify({ top_keep_tejia: 0, top_keep_new: 1 }) },
   });
   assert.deepStrictEqual(replyJSON(res).multipleTabs.content.data.map((x) => x.tabName), ["首页", "新品"]);
 });
 
-t("personinfo：keep_wallet=true 保留钱包", () => {
+t("personinfo：设置页 keep_wallet=1 保留钱包", () => {
   const data = { floors: [{ mId: "cardList", data: { tnData: { walletList: { a: 1 }, cardList: {} } } }] };
   const res = run({
     url: "https://api.m.jd.com/client.action?functionId=personinfoBusiness",
-    argument: { top_keep_tejia: true, top_keep_new: false, keep_wallet: true },
     response: resp(data),
+    store: { JDPure_settings: JSON.stringify({ keep_wallet: 1 }) },
   });
   const out = replyJSON(res);
   assert.ok(out.floors[0].data.tnData.walletList, "walletList 应保留");
   assert.ok(!("cardList" in out.floors[0].data.tnData), "cardList 应删除");
 });
 
-t("personinfo：keep_wallet=false 去掉钱包", () => {
+t("personinfo：默认 keep_wallet=0 去掉钱包", () => {
   const data = { floors: [{ mId: "cardList", data: { tnData: { walletList: { a: 1 } } } }] };
   const res = run({
     url: "https://api.m.jd.com/client.action?functionId=personinfoBusiness",
-    argument: { top_keep_tejia: true, top_keep_new: false, keep_wallet: false },
     response: resp(data),
   });
   assert.ok(!("walletList" in replyJSON(res).floors[0].data.tnData), "walletList 应删除");
@@ -118,7 +117,7 @@ t("settings：POST /jdpure/save 写入存储", () => {
   assert.deepStrictEqual(JSON.parse(res.writes.JDPure_settings), { top_keep_tejia: 1, top_keep_new: 1, keep_wallet: 1 });
 });
 
-t("settings：保存值优先于插件参数", () => {
+t("settings：保存值优先于默认值", () => {
   const data = { floors: [{ mId: "cardList", data: { tnData: { walletList: { a: 1 } } } }], titleBarIconBubble: 1 };
   const res = run({
     url: "https://api.m.jd.com/client.action?functionId=personinfoBusiness",
